@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>灰鸦城 Ashcrow City</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+--bd:#0a0a12;--bm:#111119;--bc:#17172a;--bi:#1c1c30;
+--ac:#7b4fae;--ab:#9b6fd0;--ad:#4a2d6e;--ag:rgba(123,79,174,.2);
+--st:#8b929e;--sd:#5a5f6a;--tx:#ccc8d0;--td:#807a88;--tb:#e8e4ee;
+--dn:#b03a3a;--ok:#4a8a5a;--wn:#b08a3a;
+--br:rgba(123,79,174,.16);--bb:rgba(155,111,208,.3);--ra:3px;
+}
+html{font-size:14px;}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Serif SC",Georgia,serif;background:var(--bd);color:var(--tx);line-height:1.75;min-height:100vh;overflow-x:hidden;-webkit-text-size-adjust:100%;}
+body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 20% 15%,rgba(123,79,174,.06) 0%,transparent 55%),radial-gradient(ellipse at 80% 80%,rgba(90,50,140,.04) 0%,transparent 45%);}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bd);}::-webkit-scrollbar-thumb{background:var(--ad);border-radius:2px;}
+.topbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:6px 10px;gap:6px;flex-wrap:wrap;background:rgba(17,17,25,.97);border-bottom:1px solid var(--br);}
+.tb-brand{display:flex;align-items:baseline;gap:6px;}
+.tb-title{font-size:17px;font-weight:700;color:var(--ab);letter-spacing:3px;}
+.tb-sub{font-size:9px;color:var(--sd);letter-spacing:2px;}
+.tb-week{font-family:monospace;font-size:10px;color:var(--st);background:rgba(123,79,174,.08);padding:2px 8px;border-radius:2px;border:1px solid var(--br);}
+.tb-btns{display:flex;gap:4px;flex-wrap:wrap;}
+.btn{font-family:monospace;font-size:10px;padding:5px 10px;border:1px solid var(--br);background:rgba(23,23,42,.8);color:var(--st);cursor:pointer;border-radius:var(--ra);letter-spacing:.5px;-webkit-tap-highlight-color:transparent;}
+.btn:active{background:rgba(123,79,174,.15);border-color:var(--ac);}
+.btn-a{border-color:var(--ad);color:var(--ab);}
+.btn-a:active{background:rgba(123,79,174,.2);}
+.btn-d{border-color:rgba(176,58,58,.25);color:#c06060;}
+.app{position:relative;z-index:1;display:flex;flex-direction:column;}
+@media(min-width:801px){.app{flex-direction:row;}.main-col{flex:1;min-width:0;}.side-col{width:310px;border-left:1px solid var(--br);max-height:calc(100vh - 42px);overflow-y:auto;position:sticky;top:42px;}}
+.main-col{padding:8px 10px;display:flex;flex-direction:column;gap:10px;}
+.side-col{padding:8px 10px;display:flex;flex-direction:column;gap:8px;}
+.news{border:1px solid var(--br);background:var(--bc);border-radius:var(--ra);overflow:hidden;}
+.news-hd{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:rgba(123,79,174,.08);border-bottom:1px solid var(--br);}
+.news-logo{font-size:13px;font-weight:700;color:var(--ab);letter-spacing:1px;}
+.news-dt{font-family:monospace;font-size:9px;color:var(--sd);}
+.news-bd{padding:10px 12px;}
+.news-hl{font-size:14px;font-weight:700;color:var(--tb);margin-bottom:5px;line-height:1.5;border-left:3px solid var(--ac);padding-left:10px;}
+.news-ld{font-size:12px;color:var(--tx);margin-bottom:6px;line-height:1.65;}
+.news-sd{font-size:11px;color:var(--td);font-style:italic;border-top:1px solid rgba(123,79,174,.07);padding-top:6px;line-height:1.55;}
+.news-abtn{display:block;width:100%;padding:5px;text-align:center;font-family:monospace;font-size:9px;color:var(--sd);background:rgba(123,79,174,.04);border:none;border-top:1px solid var(--br);cursor:pointer;}
+.news-arch{display:none;padding:6px 12px;max-height:180px;overflow-y:auto;}
+.news-arch.open{display:block;}
+.news-ai{padding:4px 0;border-bottom:1px solid rgba(123,79,174,.05);font-size:10px;color:var(--td);}
+.news-ai b{color:var(--st);}
+.narr{border:1px solid var(--br);background:linear-gradient(180deg,rgba(20,20,35,.5),rgba(14,14,22,.7));border-radius:var(--ra);padding:14px 16px;min-height:200px;overflow-y:auto;}
+.narr-t{font-size:13px;font-weight:700;color:var(--ab);letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--br);}
+.narr-txt{font-size:14px;line-height:1.85;color:var(--tx);word-break:break-word;}
+.narr-txt p{margin-bottom:11px;}
+.narr-txt strong{color:var(--tb);}
+.narr-txt em{color:var(--st);font-style:italic;}
+.narr-txt blockquote{border-left:2px solid var(--ad);padding-left:10px;margin:8px 0;color:var(--td);font-style:italic;}
+.loading{display:flex;align-items:center;justify-content:center;padding:30px;color:var(--sd);font-size:12px;}
+.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--ac);margin:0 3px;animation:pulse 1.2s infinite;}
+.dot:nth-child(2){animation-delay:.2s;}.dot:nth-child(3){animation-delay:.4s;}
+@keyframes pulse{0%,80%,100%{opacity:.2;transform:scale(.8);}40%{opacity:1;transform:scale(1.1);}}
+.chbox{border:1px solid var(--br);background:rgba(23,23,42,.5);border-radius:var(--ra);padding:8px 10px;}
+.ch-lb{font-family:monospace;font-size:9px;color:var(--sd);letter-spacing:1.5px;margin-bottom:6px;}
+.chc{display:flex;align-items:flex-start;gap:8px;padding:7px 8px;margin-bottom:5px;border:1px solid var(--br);border-radius:var(--ra);background:rgba(18,18,32,.6);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chc:active{border-color:var(--ac);background:rgba(123,79,174,.08);}
+.chc-id{font-size:16px;font-weight:700;color:var(--ab);min-width:22px;text-align:center;padding-top:1px;}
+.chc-bd{flex:1;min-width:0;}
+.chc-tx{font-size:12.5px;color:var(--tx);line-height:1.5;margin-bottom:3px;}
+.chc-mt{display:flex;gap:5px;flex-wrap:wrap;}
+.tag{font-family:monospace;font-size:9px;padding:1px 5px;border-radius:2px;border:1px solid var(--br);}
+.ts{color:var(--ab);border-color:var(--ad);}.td2{color:var(--st);}
+.tr-低{color:var(--ok);border-color:rgba(74,138,90,.25);}.tr-中{color:var(--wn);border-color:rgba(176,138,58,.25);}.tr-高{color:var(--dn);border-color:rgba(176,58,58,.25);}
+.inpb{display:flex;gap:5px;padding:6px;border:1px solid var(--br);border-radius:var(--ra);background:rgba(20,20,35,.5);margin-top:6px;}
+.inpb textarea{flex:1;resize:vertical;min-height:44px;max-height:100px;background:var(--bi);color:var(--tx);border:1px solid var(--br);border-radius:var(--ra);padding:7px 9px;font-size:13px;line-height:1.55;font-family:inherit;-webkit-appearance:none;}
+.inpb textarea:focus{outline:none;border-color:var(--ac);}
+.inpb textarea::placeholder{color:var(--sd);font-style:italic;}
+.inpa{display:flex;flex-direction:column;gap:3px;}
+.pan{border:1px solid var(--br);border-radius:var(--ra);background:var(--bc);overflow:hidden;}
+.pan-h{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;cursor:pointer;background:rgba(123,79,174,.06);border-bottom:1px solid var(--br);font-family:monospace;font-size:10px;color:var(--st);letter-spacing:1px;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;}
+.pan-h .tg{color:var(--ad);font-size:11px;transition:transform .2s;}
+.pan-h.shut .tg{transform:rotate(-90deg);}
+.pan-b{padding:7px 10px;}.pan-b.shut{display:none;}
+.sr{display:flex;align-items:center;margin-bottom:5px;gap:6px;}
+.sl{font-family:monospace;font-size:10px;color:var(--st);min-width:48px;}
+.sbg{flex:1;height:7px;background:rgba(90,95,106,.12);border-radius:3px;overflow:hidden;}
+.sf{height:100%;border-radius:3px;transition:width .3s;}
+.sf.v{background:linear-gradient(90deg,#8a3040,#c04060);}.sf.c{background:linear-gradient(90deg,var(--ad),var(--ab));}.sf.ch{background:linear-gradient(90deg,#5a5aaa,#8080dd);}
+.svl{font-family:monospace;font-size:10px;color:var(--td);min-width:20px;text-align:right;}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;}
+.ri{display:flex;align-items:center;gap:4px;font-family:monospace;font-size:10.5px;padding:2px 0;}
+.ri-v{color:var(--tb);font-weight:500;}.ri-l{color:var(--sd);font-size:9px;}
+.hbg{flex:1;height:7px;background:rgba(90,95,106,.12);border-radius:3px;overflow:hidden;}
+.hf{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--wn),var(--dn));}
+.ttags{display:flex;flex-wrap:wrap;gap:3px;}
+.ttag{font-family:monospace;font-size:9.5px;padding:2px 6px;border:1px solid var(--br);border-radius:2px;color:var(--st);background:rgba(123,79,174,.04);}
+.nc{padding:5px 0;border-bottom:1px solid rgba(123,79,174,.05);}.nc:last-child{border-bottom:none;}
+.nn{font-size:11.5px;color:var(--tb);font-weight:700;}
+.nm{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;}
+.ns{font-family:monospace;font-size:9px;padding:1px 5px;border-radius:2px;border:1px solid var(--ad);color:var(--ab);}
+.nt{font-family:monospace;font-size:9px;color:var(--sd);}
+.nno{font-size:10.5px;color:var(--td);margin-top:1px;font-style:italic;}
+.ti{font-size:11px;color:var(--td);padding:2px 0;border-bottom:1px solid rgba(123,79,174,.03);}.ti::before{content:'◇ ';color:var(--ad);}
+.ctx{font-family:monospace;font-size:9px;padding:5px 8px;text-align:center;border:1px solid var(--br);border-radius:var(--ra);color:var(--sd);}
+.ctx-f{height:3px;background:var(--bc);border-radius:2px;overflow:hidden;margin-top:3px;}
+.ctx-i{height:100%;background:var(--ac);border-radius:2px;transition:width .3s;}
+.ctx-w{color:var(--dn);border-color:rgba(176,58,58,.2);}
+.mo{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:200;background:rgba(5,5,10,.88);align-items:center;justify-content:center;padding:10px;}
+.mo.open{display:flex;}
+.mob{background:var(--bm);border:1px solid var(--br);border-radius:4px;width:100%;max-width:560px;max-height:85vh;overflow-y:auto;padding:16px;box-shadow:0 6px 30px rgba(0,0,0,.5);}
+.mot{font-size:15px;font-weight:700;color:var(--ab);letter-spacing:1px;margin-bottom:12px;padding-bottom:7px;border-bottom:1px solid var(--br);}
+.mo label{display:block;font-family:monospace;font-size:10px;color:var(--st);letter-spacing:.5px;margin-bottom:3px;margin-top:8px;}
+.mo input,.mo textarea,.mo select{width:100%;padding:7px 9px;background:var(--bi);color:var(--tx);border:1px solid var(--br);border-radius:var(--ra);font-size:13px;font-family:inherit;-webkit-appearance:none;}
+.mo input:focus,.mo textarea:focus{outline:none;border-color:var(--ac);}
+.mo textarea{min-height:70px;resize:vertical;line-height:1.55;}
+.moa{display:flex;gap:6px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap;}
+.cc{font-family:monospace;font-size:8px;color:var(--sd);text-align:right;margin-top:2px;}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0;}
+@media(max-width:400px){.pg{grid-template-columns:1fr;}}
+.pc{padding:7px;border:1px solid var(--br);border-radius:var(--ra);background:rgba(20,20,35,.5);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.pc:active{border-color:var(--ac);background:rgba(123,79,174,.1);}
+.pc.sel{border-color:var(--ab);background:rgba(123,79,174,.12);}
+.pn{font-size:11.5px;color:var(--ab);font-weight:700;}
+.pd{font-size:10px;color:var(--td);margin-top:2px;line-height:1.35;}
+.ss{padding:7px 9px;margin-bottom:5px;border:1px solid var(--br);border-radius:var(--ra);background:rgba(20,20,35,.5);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.ss:active{border-color:var(--ac);background:rgba(123,79,174,.08);}
+.ssn{font-size:11.5px;color:var(--tb);font-weight:700;}
+.ssi{font-family:monospace;font-size:9.5px;color:var(--sd);margin-top:2px;}
+.sse{color:var(--sd);font-style:italic;font-size:10.5px;}
+.hint{color:var(--sd);font-size:10.5px;font-style:italic;}
+.dbg{margin-top:8px;padding:8px;background:rgba(176,58,58,.08);border:1px solid rgba(176,58,58,.2);border-radius:var(--ra);font-family:monospace;font-size:10px;color:#c08080;max-height:150px;overflow-y:auto;word-break:break-all;display:none;}
+.sep{font-family:monospace;font-size:9px;color:var(--ad);text-align:center;margin:6px 0;letter-spacing:2px;}
+</style>
+</head>
+<body>
+<div class="topbar">
+<div class="tb-brand"><span class="tb-title">灰鸦城</span><span class="tb-sub">ASHCROW</span></div>
+<span class="tb-week" id="wk">等待开局</span>
+<div class="tb-btns">
+<button class="btn btn-a" onclick="openMo('moNew')">新游戏</button>
+<button class="btn" onclick="openMo('moSave')">存档</button>
+<button class="btn" onclick="openMo('moLoad')">读档</button>
+<button class="btn" onclick="doExp()">导出</button>
+<button class="btn" onclick="doImp()">导入</button>
+<button class="btn" onclick="openMo('moApi')">API</button>
+<button class="btn" onclick="loadTest()">TEST</button>
+</div>
+</div>
+<div class="app">
+<div class="main-col">
+<div class="news"><div class="news-hd"><span class="news-logo">《灰鸦城晚报》</span><span class="news-dt" id="nDt">—</span></div><div class="news-bd"><div class="news-hl" id="nHl">等待第一期……</div><div class="news-ld" id="nLd"></div><div class="news-sd" id="nSd"></div></div><button class="news-abtn" onclick="document.getElementById('nAr').classList.toggle('open')">▾ 往期</button><div class="news-arch" id="nAr"></div></div>
+<div class="narr"><div class="narr-t" id="narrT">灰鸦城 · Ashcrow City</div><div class="narr-txt" id="narrX"><p style="color:var(--st);text-align:center;padding:30px 0;font-style:italic;">"灰鸦城不相信眼泪和警察。"<br><br>点击「新游戏」开始。</p></div></div>
+<div id="dbgBox" class="dbg"></div>
+<div class="chbox" id="chBox" style="display:none;">
+<div class="ch-lb">🎯 本周抉择</div>
+<div id="chL"></div>
+<div class="inpb"><textarea id="fi" placeholder="自由行动：描述你本周想做的事……" rows="2"></textarea><div class="inpa"><button class="btn btn-a" onclick="sendFree()">发送</button><button class="btn" onclick="document.getElementById('fi').value=''">清空</button></div></div>
+</div>
+</div>
+<div class="side-col">
+<div class="pan"><div class="pan-h" onclick="tgP(this)">⚔️ 属性与资源 <span class="tg">▾</span></div><div class="pan-b" id="pS"><p class="hint">等待角色创建…</p></div></div>
+<div class="pan"><div class="pan-h" onclick="tgP(this)">📍 地盘与经营 <span class="tg">▾</span></div><div class="pan-b" id="pT"><p class="hint">暂无地盘</p></div></div>
+<div class="pan"><div class="pan-h" onclick="tgP(this)">🧑‍🤝‍🧑 人物关系 <span class="tg">▾</span></div><div class="pan-b" id="pR"><p class="hint">尚未接触任何人</p></div></div>
+<div class="pan"><div class="pan-h" onclick="tgP(this)">⏳ 悬念与任务 <span class="tg">▾</span></div><div class="pan-b" id="pK"><p class="hint">暂无</p></div></div>
+<div class="ctx" id="ctxB">上下文容量<div class="ctx-f"><div class="ctx-i" id="ctxI" style="width:0%"></div></div></div>
+</div>
+</div>
+
+<!-- MODALS -->
+<div class="mo" id="moApi"><div class="mob">
+<div class="mot">API 设置</div>
+<label>API Base URL</label><input id="aBase" placeholder="https://api.deepseek.com/v1">
+<label>API Key</label><input type="password" id="aKey" placeholder="sk-...">
+<label>模型</label><input id="aModel" placeholder="deepseek-chat">
+<label>Temperature</label><input type="number" id="aTemp" value="0.85" step="0.05" min="0" max="2">
+<label>Max Tokens</label><input type="number" id="aMax" value="8192" step="256" min="1024">
+<div class="sep">── 提示词管理 ──</div>
+<label>完整版提示词（首轮发送，支持3万字+）</label>
+<textarea id="sysP" rows="4" placeholder="粘贴完整版《灰鸦城》提示词……"></textarea>
+<div class="cc"><span id="pCnt">0</span> 字符 · 约<span id="pTk">0</span> tokens</div>
+<div style="margin-top:5px;"><button class="btn" onclick="document.getElementById('pFi').click()">📁 上传完整版</button><input type="file" id="pFi" accept=".txt,.md,.json" style="display:none" onchange="loadPF(event,'sysP')"><span id="pFL" style="font-size:9px;color:var(--sd);margin-left:6px;"></span></div>
+<label>精简版提示词（第2轮起使用，大幅加速）</label>
+<textarea id="sysLite" rows="4" placeholder="粘贴精简版提示词，留空则自动截取完整版前8000字"></textarea>
+<div class="cc"><span id="lCnt">0</span> 字符 · 约<span id="lTk">0</span> tokens</div>
+<div style="margin-top:5px;"><button class="btn" onclick="document.getElementById('lFi').click()">📁 上传精简版</button><input type="file" id="lFi" accept=".txt,.md,.json" style="display:none" onchange="loadPF(event,'sysLite')"><span id="lFL" style="font-size:9px;color:var(--sd);margin-left:6px;"></span></div>
+<div class="moa">
+<button class="btn" onclick="testApi()">测试连接</button>
+<button class="btn btn-a" onclick="saveApi()">保存设置</button>
+<button class="btn" onclick="closeMo('moApi')">关闭</button>
+</div>
+</div></div>
+
+<div class="mo" id="moNew"><div class="mob">
+<div class="mot">创建角色</div>
+<p style="font-size:11px;color:var(--td);margin-bottom:8px;line-height:1.5;">灰鸦城靠海，也靠谎言活着。告诉我，你是谁。</p>
+<div class="ch-lb">预设身份</div><div class="pg" id="pGrid"></div>
+<label>📛 姓名</label><input id="cName" placeholder="艾德里安·维特">
+<label>🎭 代号</label><input id="cCode" placeholder="操纵师">
+<label>🏴 组织名称</label><input id="cOrg" placeholder="灰烬商会">
+<label>📋 背景</label><textarea id="cBg" rows="2" placeholder="你的过去、来历、专长"></textarea>
+<div class="moa"><button class="btn btn-a" onclick="startGame()">进入灰鸦城</button><button class="btn" onclick="closeMo('moNew')">取消</button></div>
+</div></div>
+
+<div class="mo" id="moSave"><div class="mob"><div class="mot">保存存档</div><div id="svS"></div><div class="moa"><button class="btn" onclick="closeMo('moSave')">关闭</button></div></div></div>
+<div class="mo" id="moLoad"><div class="mob"><div class="mot">读取存档</div><div id="ldS"></div><div class="moa"><button class="btn" onclick="closeMo('moLoad')">关闭</button></div></div></div>
+<input type="file" id="impFi" accept=".json" style="display:none" onchange="handleImp(event)">
+
+<script>
+var SLOTS=6, AKEY='ashcrow_auto', gs=null, mh=[], narc=[], busy=false, abortCtrl=null;
+
+var PRESETS=[
+{id:'m',n:'操纵师',d:'前金融风控，洗钱入狱三年',cn:'艾德里安·维特',co:'操纵师',og:'灰烬商会',bg:'前金融公司风控专员，替客户洗钱败露入狱三年。出狱时带走一本通讯录和一副冷硬心肠。'},
+{id:'s',n:'丧家犬',d:'越界的前ACPD警探',cn:'哈里·弗林特',co:'猎犬',og:'第十三区遗孤',bg:'前反有组织犯罪科警探，因拒收贿赂被栽赃踢出警队。带走了配枪和最后一点唾弃。'},
+{id:'p',n:'月亮脸',d:'混迹上流的社交骗子',cn:'文森特·朗',co:'公爵',og:'万神殿',bg:'没有家世没有底线，只有七副假面具。曾通过庞氏骗局让半条街富人破产。'},
+{id:'b',n:'屠夫',d:'沉默的暴力机器',cn:'马库斯·科尔',co:'钢锯',og:'骨肉兄弟会',bg:'退伍军人，地下拳场爬出来。话不多手不震。背景就是那双洗不净血的手。'},
+{id:'o',n:'遗腹子',d:'没落旧族复仇者',cn:'丹尼尔·雷恩',co:'渡鸦',og:'雷恩家族',bg:'灰鸦城二十年前被灭门家族的幸存者。流亡多年，回来拿回那张桌子。'},
+{id:'c',n:'自定义',d:'完全由你决定',cn:'',co:'',og:'',bg:''}
+];
+
+var RPATCH='\n\n# 结构化响应补丁\n你每次回复必须只输出一个合法JSON。\n\n关键要求：\n1. 输出紧凑单行JSON，禁止缩进，禁止换行美化，禁止多余空格\n2. 不要用```json包裹，不要加任何非JSON文字\n3. narrative.text中的段落分隔写成\\n\\n\n4. 所有字段不可省略\n\n正确示例（注意是紧凑单行）：\n{"meta":{"week":1,"dateLabel":"第1周 · 午夜冷雨","beat":"开场画面","contextWarning":false},"news":{"paper":"灰鸦城晚报","headline":"标题","lead":"摘要","side":"副刊"},"narrative":{"title":"标题","text":"第一段正文\\n\\n第二段正文\\n\\n第三段正文"},"choices":[{"id":"A","text":"描述","stat":"魅力","difficulty":3,"risk":"低"},{"id":"B","text":"描述","stat":"智谋","difficulty":5,"risk":"中"},{"id":"C","text":"描述","stat":"暴力","difficulty":6,"risk":"高"}],"panel":{"stats":{"violence":1,"cunning":1,"charisma":1},"resources":{"money":0,"manpower":0,"heat":0,"reputation":0},"territories":[],"income":[],"status":[],"relations":[],"tasks":[]},"system":{"saveSummary":"摘要","nearContextLimit":false}}\n\n错误示例（禁止这样做）：\n{\n  "meta": {\n    "week": 1\n  }\n}\n\n再次强调：紧凑单行，不要格式化，不要缩进。只输出JSON。';
+function $(id){return document.getElementById(id);}
+function openMo(id){$(id).classList.add('open');if(id==='moSave')renderSv();if(id==='moLoad')renderLd();}
+function closeMo(id){$(id).classList.remove('open');}
+document.addEventListener('click',function(e){if(e.target.classList.contains('mo')&&e.target.classList.contains('open'))e.target.classList.remove('open');});
+function tgP(h){h.classList.toggle('shut');var b=h.nextElementSibling;if(b)b.classList.toggle('shut');}
+function esc(s){return(s||'').replace(/'/g,"\\'").replace(/"/g,'&quot;');}
+function fmtTxt(t){if(!t)return'';var parts=t.split(/\n\n+/),html='';for(var i=0;i<parts.length;i++){var p=parts[i].replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');p=p.replace(/\*(.*?)\*/g,'<em>$1</em>');p=p.replace(/^> ?(.+)$/gm,'<blockquote>$1</blockquote>');if(p.trim())html+='<p>'+p.trim()+'</p>';}return html||'<p>'+t+'</p>';}
+function showDbg(msg){var b=$('dbgBox');b.textContent=msg;b.style.display='block';}
+function hideDbg(){$('dbgBox').style.display='none';}
+
+// API设置
+function saveApi(){
+  var s={base:$('aBase').value.trim(),key:$('aKey').value.trim(),model:$('aModel').value.trim(),temp:parseFloat($('aTemp').value)||0.85,max:parseInt($('aMax').value)||4096,prompt:$('sysP').value,lite:$('sysLite').value};
+  try{localStorage.setItem('ac_api',JSON.stringify(s));}catch(e){}
+  alert('设置已保存');closeMo('moApi');
+}
+function loadApi(){
+  try{var r=localStorage.getItem('ac_api');if(!r)return;var s=JSON.parse(r);
+  $('aBase').value=s.base||'';$('aKey').value=s.key||'';$('aModel').value=s.model||'';
+  $('aTemp').value=s.temp||0.85;$('aMax').value=s.max||8192;
+  if(s.prompt){$('sysP').value=s.prompt;updCnt('sysP','pCnt','pTk');}
+  if(s.lite){$('sysLite').value=s.lite;updCnt('sysLite','lCnt','lTk');}
+  }catch(e){}
+}
+function updCnt(tid,cid,tkid){var len=($( tid).value||'').length;$(cid).textContent=len;$(tkid).textContent=Math.ceil(len*0.6);}
+function loadPF(e,targetId){
+  var f=e.target.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(ev){$(targetId).value=ev.target.result;
+    if(targetId==='sysP'){updCnt('sysP','pCnt','pTk');$('pFL').textContent='✓ '+f.name;}
+    else{updCnt('sysLite','lCnt','lTk');$('lFL').textContent='✓ '+f.name;}
+  };rd.readAsText(f);e.target.value='';
+}
+function testApi(){
+  var b=$('aBase').value.trim(),k=$('aKey').value.trim(),m=$('aModel').value.trim();
+  if(!b||!k||!m){alert('请先填写完整');return;}
+  fetch(b.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k},body:JSON.stringify({model:m,messages:[{role:'user',content:'Hi'}],max_tokens:16})
+  }).then(function(r){if(r.ok)alert('✓ 连接成功');else r.text().then(function(t){alert('✗ HTTP '+r.status+'\n'+t.substring(0,200));});}).catch(function(e){alert('✗ '+e.message);});
+}
+
+// 预设
+function renderP(){var h='';for(var i=0;i<PRESETS.length;i++){var p=PRESETS[i];h+='<div class="pc" data-id="'+p.id+'" onclick="selP(\''+p.id+'\')"><div class="pn">'+p.n+'</div><div class="pd">'+p.d+'</div></div>';}$('pGrid').innerHTML=h;}
+function selP(id){var cards=document.querySelectorAll('.pc');for(var i=0;i<cards.length;i++)cards[i].classList.remove('sel');var c=document.querySelector('.pc[data-id="'+id+'"]');if(c)c.classList.add('sel');for(var j=0;j<PRESETS.length;j++){if(PRESETS[j].id===id&&id!=='c'){$('cName').value=PRESETS[j].cn;$('cCode').value=PRESETS[j].co;$('cOrg').value=PRESETS[j].og;$('cBg').value=PRESETS[j].bg;break;}}}
+
+// 启动
+function startGame(){
+  var n=$('cName').value.trim(),c=$('cCode').value.trim(),o=$('cOrg').value.trim(),b=$('cBg').value.trim();
+  if(!n){alert('至少告诉灰鸦城你叫什么。');return;}
+  gs={week:0,beat:'',player:{name:n,codename:c,organization:o,background:b},panel:null,saveSummary:''};
+  mh=[];narc=[];closeMo('moNew');hideDbg();
+  callApi('角色创建完成。\n姓名：'+n+'\n代号：'+(c||'无')+'\n组织：'+(o||'未定')+'\n背景：'+(b||'未提供')+'\n\n请开始第1周游戏。');
+}
+
+// 核心：流式API调用 + 首次全量/后续精简
+function callApi(userMsg){
+  if(busy){alert('请等待当前请求完成');return;}
+  var base=$('aBase').value.trim(),key=$('aKey').value.trim(),model=$('aModel').value.trim();
+  if(!base||!key||!model){alert('请先配置API');openMo('moApi');return;}
+  busy=true;hideDbg();
+  var oldT=$('narrT').textContent,oldC=$('narrX').innerHTML;
+  $('narrT').textContent='正在接收…';
+  $('narrX').innerHTML='<div class="loading"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:6px" id="stSt">灰鸦城正在运转… 0字</span></div>';
+
+  // 首次发完整版，后续发精简版
+  var fullP=$('sysP').value||'';
+  var liteP=$('sysLite').value||'';
+  var sysContent;
+  if(mh.length<=0){
+    sysContent=fullP+'\n\n'+RPATCH;
+  }else{
+    if(liteP.trim()){sysContent=liteP+'\n\n'+RPATCH;}
+    else if(fullP.length>8000){sysContent=fullP.substring(0,8000)+'\n\n[完整设定已在首轮提供，此为自动截取精简版。]\n\n'+RPATCH;}
+    else{sysContent=fullP+'\n\n'+RPATCH;}
+  }
+
+  mh.push({role:'user',content:userMsg});
+  var messages=[{role:'system',content:sysContent}];
+  for(var i=0;i<mh.length;i++)messages.push(mh[i]);
+  var url=base.replace(/\/+$/,'')+'/chat/completions';
+  var body={model:model,messages:messages,temperature:parseFloat($('aTemp').value)||0.85,max_tokens:parseInt($('aMax').value)||8192,stream:true};
+  abortCtrl=new AbortController();
+
+  fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify(body),signal:abortCtrl.signal
+  }).then(function(resp){
+    if(!resp.ok)return resp.text().then(function(t){throw new Error('HTTP '+resp.status+': '+t.substring(0,300));});
+    var ct=resp.headers.get('content-type')||'';
+    if(ct.indexOf('text/event-stream')===-1&&ct.indexOf('stream')===-1){
+      return resp.json().then(function(data){finishResp(data.choices[0].message.content||'');});
+    }
+    var reader=resp.body.getReader(),decoder=new TextDecoder('utf-8'),acc='',buf='';
+    function pump(){
+      return reader.read().then(function(result){
+        if(result.done){finishResp(acc);return;}
+        buf+=decoder.decode(result.value,{stream:true});
+        var lines=buf.split('\n');buf=lines.pop();
+        for(var i=0;i<lines.length;i++){
+          var line=lines[i].trim();
+          if(!line)continue;
+          if(line==='data: [DONE]'){finishResp(acc);return;}
+          if(line.indexOf('data: ')===0){
+            try{var chunk=JSON.parse(line.substring(6));
+              if(chunk.choices&&chunk.choices[0]&&chunk.choices[0].delta&&chunk.choices[0].delta.content){
+                acc+=chunk.choices[0].delta.content;
+                var el=$('stSt');if(el)el.textContent='灰鸦城正在运转… '+acc.length+'字';
+              }
+            }catch(e){}
+          }
+        }
+        return pump();
+      });
+    }
+    return pump();
+  }).catch(function(err){
+    if(err.name==='AbortError'){$('narrT').textContent=oldT;$('narrX').innerHTML=oldC;busy=false;return;}
+    mh.pop();$('narrT').textContent=oldT;$('narrX').innerHTML=oldC;
+    showDbg('✗ API错误: '+err.message);busy=false;
+  });
+}
+
+window.addEventListener('beforeunload',function(){if(abortCtrl)abortCtrl.abort();});
+
+function finishResp(content){
+  busy=false;abortCtrl=null;
+  if(!content||!content.trim()){$('narrT').textContent='错误';$('narrX').innerHTML='<p class="hint">API返回空内容。</p>';mh.pop();return;}
+  mh.push({role:'assistant',content:content});
+  var parsed=tryParse(content);
+  if(parsed){renderData(parsed);}
+  else{$('narrT').textContent='第'+((gs&&gs.week)||'?')+'周';$('narrX').innerHTML=fmtTxt(content);$('chBox').style.display='block';showDbg('⚠ JSON解析失败，显示原文。前200字: '+content.substring(0,200));}
+}
+
+function tryParse(raw){
+  if(!raw||!raw.trim())return null;var s=raw.trim();
+  try{return JSON.parse(s);}catch(e){}
+  var m1=s.match(/```json\s*([\s\S]*?)```/);if(m1){try{return JSON.parse(m1[1].trim());}catch(e){}}
+  var m2=s.match(/```\s*([\s\S]*?)```/);if(m2){try{return JSON.parse(m2[1].trim());}catch(e){}}
+  var f=s.indexOf('{'),l=s.lastIndexOf('}');
+  if(f!==-1&&l>f){var sub=s.substring(f,l+1);try{return JSON.parse(sub);}catch(e){}try{return JSON.parse(sub.replace(/,\s*([}\]])/g,'$1'));}catch(e){}}
+  return null;
+}
+
+// 渲染
+function renderData(d){
+  try{
+    if(d.meta){gs.week=d.meta.week||gs.week||0;gs.beat=d.meta.beat||gs.beat||'';$('wk').textContent=d.meta.dateLabel||('第'+gs.week+'周');}
+    if(d.news&&d.news.headline){$('nDt').textContent=(d.meta&&d.meta.dateLabel)||'';$('nHl').textContent=d.news.headline||'';$('nLd').textContent=d.news.lead||'';$('nSd').textContent=d.news.side||'';narc.unshift({w:gs.week,hl:d.news.headline,ld:d.news.lead});renderNA();}
+    if(d.narrative){$('narrT').textContent=d.narrative.title||('第'+gs.week+'周');$('narrX').innerHTML=fmtTxt(d.narrative.text||'');}
+    if(d.choices&&d.choices.length>0){$('chBox').style.display='block';var ch='';for(var i=0;i<d.choices.length;i++){var c=d.choices[i];ch+='<div class="chc" onclick="sendCh(\''+c.id+'\',\''+esc(c.text)+'\')"><div class="chc-id">'+c.id+'</div><div class="chc-bd"><div class="chc-tx">'+c.text+'</div><div class="chc-mt"><span class="tag ts">'+(c.stat||'')+'</span><span class="tag td2">难度 '+(c.difficulty||'?')+'</span><span class="tag tr-'+(c.risk||'中')+'">风险：'+(c.risk||'中')+'</span></div></div></div>';}$('chL').innerHTML=ch;}
+    if(d.panel){gs.panel=d.panel;renderSt(d.panel);renderTr(d.panel);renderRl(d.panel);renderTk(d.panel);}
+    if(d.system){if(d.system.saveSummary)gs.saveSummary=d.system.saveSummary;if(d.system.nearContextLimit){$('ctxB').className='ctx ctx-w';$('ctxB').innerHTML='⚠️ 上下文接近上限 <button class="btn btn-d" style="font-size:8px;padding:2px 6px;margin-left:4px;" onclick="copySS()">复制摘要</button>';}}
+    var tc=0;for(var j=0;j<mh.length;j++)tc+=(mh[j].content||'').length;$('ctxI').style.width=Math.min(Math.round(tc/80000*100),100)+'%';
+    autoSv();
+  }catch(err){showDbg('渲染错误: '+err.message);if(d&&d.narrative&&d.narrative.text)$('narrX').innerHTML=fmtTxt(d.narrative.text);}
+}
+
+// 面板
+function mkBar(lb,val,cls){return'<div class="sr"><span class="sl">'+lb+'</span><div class="sbg"><div class="sf '+cls+'" style="width:'+val*10+'%"></div></div><span class="svl">'+val+'</span></div>';}
+function mkRes(icon,val,unit){return'<div class="ri"><span style="font-size:12px">'+icon+'</span><span class="ri-v">'+val+'</span><span class="ri-l">'+unit+'</span></div>';}
+
+function renderSt(p){
+  var s=p.stats||{},r=p.resources||{};
+  var h=mkBar('⚔️ 暴力',s.violence||0,'v')+mkBar('🧠 智谋',s.cunning||0,'c')+mkBar('👄 魅力',s.charisma||0,'ch');
+  h+='<div style="margin-top:6px;border-top:1px solid var(--br);padding-top:5px;"><div class="rg">';
+  h+=mkRes('💰',r.money||0,'万')+mkRes('👥',r.manpower||0,'人')+mkRes('🔥',r.heat||0,'/10')+mkRes('🌑',r.reputation||0,'/10');
+  h+='</div></div>';
+  h+='<div style="margin-top:5px;"><div class="sr"><span class="sl">🔥 热度</span><div class="hbg"><div class="hf" style="width:'+(r.heat||0)*10+'%"></div></div><span class="svl">'+(r.heat||0)+'</span></div></div>';
+  if(p.status&&p.status.length>0)h+='<div style="margin-top:4px;font-size:10px;color:var(--wn);">⚠️ '+p.status.join(' · ')+'</div>';
+  if(p.income&&p.income.length>0){h+='<div style="margin-top:5px;border-top:1px solid var(--br);padding-top:4px;"><div style="font-family:monospace;font-size:9px;color:var(--sd);margin-bottom:2px;">💼 收入</div>';for(var i=0;i<p.income.length;i++)h+='<div style="font-size:10px;color:var(--td);">'+p.income[i].name+': <span style="color:var(--ok);">+'+p.income[i].value+'万</span></div>';h+='</div>';}
+  $('pS').innerHTML=h;
+}
+function renderTr(p){var t=p.territories||[];if(!t.length){$('pT').innerHTML='<p class="hint">暂无地盘</p>';return;}var h='<div class="ttags">';for(var i=0;i<t.length;i++)h+='<span class="ttag">'+t[i]+'</span>';h+='</div>';$('pT').innerHTML=h;}
+function renderRl(p){var r=p.relations||[];if(!r.length){$('pR').innerHTML='<p class="hint">尚未接触任何人</p>';return;}var h='';for(var i=0;i<r.length;i++){var n=r[i];h+='<div class="nc"><div class="nn">'+(n.name||'未知')+'</div><div class="nm"><span class="ns">'+(n.stage||'未知')+'</span>';if(n.tendency)h+='<span class="nt">'+n.tendency+'</span>';h+='</div>';if(n.note)h+='<div class="nno">'+n.note+'</div>';h+='</div>';}$('pR').innerHTML=h;}
+function renderTk(p){var t=p.tasks||[];if(!t.length){$('pK').innerHTML='<p class="hint">暂无</p>';return;}var h='';for(var i=0;i<t.length;i++)h+='<div class="ti">'+t[i]+'</div>';$('pK').innerHTML=h;}
+function renderNA(){var h='',max=Math.min(narc.length,20);for(var i=0;i<max;i++)h+='<div class="news-ai"><b>第'+narc[i].w+'周</b>：'+narc[i].hl+'</div>';$('nAr').innerHTML=h;}
+
+// 玩家操作
+function sendCh(id,txt){if(busy)return;callApi('我选择 '+id+'：'+txt);}
+function sendFree(){var v=$('fi').value.trim();if(!v){alert('请描述你想做的事。');return;}if(busy)return;callApi('自由行动：'+v);$('fi').value='';}
+
+// 存档
+function sk(i){return'ac_sv_'+i;}
+function buildSv(){return{v:1,ts:new Date().toISOString(),gs:JSON.parse(JSON.stringify(gs)),mh:mh.slice(-40),na:narc.slice(0,30)};}
+function autoSv(){if(!gs)return;try{localStorage.setItem(AKEY,JSON.stringify(buildSv()));}catch(e){}}
+function renderSv(){var h='';for(var i=0;i<SLOTS;i++){var r=null;try{r=JSON.parse(localStorage.getItem(sk(i)));}catch(e){}if(r&&r.gs){var pl=r.gs.player||{};h+='<div class="ss" onclick="svTo('+i+')"><div class="ssn">存档 '+(i+1)+'：'+(pl.name||'?')+'</div><div class="ssi">第'+(r.gs.week||'?')+'周 · '+new Date(r.ts).toLocaleString()+'</div></div>';}else{h+='<div class="ss" onclick="svTo('+i+')"><span class="sse">存档 '+(i+1)+'：空</span></div>';}}$('svS').innerHTML=h;}
+function svTo(i){if(!gs){alert('没有进行中的游戏');return;}try{localStorage.setItem(sk(i),JSON.stringify(buildSv()));}catch(e){alert('存储空间不足');return;}alert('已保存到存档 '+(i+1));closeMo('moSave');}
+function renderLd(){var h='';var ar=null;try{ar=JSON.parse(localStorage.getItem(AKEY));}catch(e){}if(ar&&ar.gs){var pl=ar.gs.player||{};h+='<div class="ss" onclick="ldFrom(\''+AKEY+'\')"><div class="ssn">🔄 自动：'+(pl.name||'?')+'</div><div class="ssi">第'+(ar.gs.week||'?')+'周 · '+new Date(ar.ts).toLocaleString()+'</div></div>';}for(var i=0;i<SLOTS;i++){var r=null;try{r=JSON.parse(localStorage.getItem(sk(i)));}catch(e){}if(r&&r.gs){var p2=r.gs.player||{};h+='<div class="ss" onclick="ldFrom(\''+sk(i)+'\')"><div class="ssn">存档 '+(i+1)+'：'+(p2.name||'?')+'</div><div class="ssi">第'+(r.gs.week||'?')+'周 · '+new Date(r.ts).toLocaleString()+'</div></div>';}}if(!h)h='<p class="hint">没有找到存档。</p>';$('ldS').innerHTML=h;}
+function ldFrom(key){var r=null;try{r=JSON.parse(localStorage.getItem(key));}catch(e){}if(!r||!r.gs){alert('存档无效');return;}gs=r.gs;mh=r.mh||[];narc=r.na||[];$('wk').textContent='第'+(gs.week||'?')+'周';if(gs.panel){renderSt(gs.panel);renderTr(gs.panel);renderRl(gs.panel);renderTk(gs.panel);}$('chBox').style.display='block';renderNA();if(narc.length>0){$('nHl').textContent=narc[0].hl||'';$('nLd').textContent=narc[0].ld||'';}$('narrT').textContent='第'+(gs.week||'?')+'周 · 已读档';$('narrX').innerHTML='<p class="hint">存档已加载。选择行动继续。</p>';closeMo('moLoad');}
+function doExp(){if(!gs){alert('没有进行中的游戏');return;}var blob=new Blob([JSON.stringify(buildSv(),null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ashcrow_wk'+(gs.week||0)+'.json';document.body.appendChild(a);a.click();document.body.removeChild(a);}
+function doImp(){$('impFi').click();}
+function handleImp(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(ev){try{var d=JSON.parse(ev.target.result);if(!d.gs)throw new Error('无效');gs=d.gs;mh=d.mh||[];narc=d.na||[];$('wk').textContent='第'+(gs.week||'?')+'周';if(gs.panel){renderSt(gs.panel);renderTr(gs.panel);renderRl(gs.panel);renderTk(gs.panel);}$('chBox').style.display='block';renderNA();$('narrT').textContent='导入存档';$('narrX').innerHTML='<p class="hint">存档已导入。</p>';alert('导入成功');}catch(e2){alert('导入失败: '+e2.message);}};rd.readAsText(f);e.target.value='';}
+function copySS(){var txt=(gs&&gs.saveSummary)?gs.saveSummary:'';if(!txt){alert('暂无摘要');return;}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){alert('已复制');});}else{var ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;left:-9999px;';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');alert('已复制');}catch(e){alert('复制失败');}document.body.removeChild(ta);}}
+
+// 测试数据
+function loadTest(){
+  var td={meta:{week:3,dateLabel:"第3周 · 连日阴雨",beat:"铺垫建制",contextWarning:false},news:{paper:"灰鸦城晚报",headline:"旧港区凌晨发生仓储火灾，三具遗体身份待确认",lead:"消防部门表示火势蔓延迅速，疑与违规堆放化学品有关。",side:"副刊：灰冠区某议员连续第二周缺席市政会议。"},narrative:{title:"第3周 · 旧账与新债",text:"雨下了三天，像这座城在替什么人哭丧。\n\n你坐在仓库二楼新搭出来的隔间里，桌上摊着两份文件。一份是码头管理局的租赁合同——你花了比市价高两成的价钱，买下了北岸第七泊位三个月的临时使用权。另一份是Noa昨晚从铁花园带回来的消息：德拉科家族的老三尤里，上周在一家地下赌场输掉了四十万。\n\n\"有人找你。\"Noa推门进来，雨水从她的夹克袖口滴落。她的语气很平，但右手始终没离开腰间。\n\n门口站着一个女人。黑色风衣，细长的香烟夹在指间。\n\n\"芙蕾雅·莫恩，《灰鸦城晚报》。\"她把名片放在你桌上。\"上周码头那批烧掉的货，保险单上写的是家具。你觉得灰鸦城的家具，需要用冷藏集装箱来运吗？\""},choices:[{id:"A",text:"坦诚回答部分问题，换她手里的情报。",stat:"魅力",difficulty:4,risk:"中"},{id:"B",text:"拒绝回答，请她离开。",stat:"智谋",difficulty:3,risk:"低"},{id:"C",text:"反将一军，暗示你也有她的把柄。",stat:"智谋",difficulty:6,risk:"高"}],panel:{stats:{violence:3,cunning:8,charisma:5},resources:{money:62,manpower:4,heat:2,reputation:1},territories:["旧港仓库","北岸第七泊位"],income:[{name:"仓储转租",value:3}],status:[],relations:[{name:"Noa Gray",stage:"信赖",tendency:"合作",note:"最早的自己人"},{name:"芙蕾雅·莫恩",stage:"留意",tendency:"试探",note:"刚出现的记者"},{name:"德拉科家族",stage:"交易",tendency:"警惕",note:"欢迎税已处理"}],tasks:["尤里的四十万赌债","芙蕾雅知道多少？","北岸泊位第一批货"]},system:{saveSummary:"第3周。已付德拉科欢迎税。拿下北岸第七泊位。Noa为核心副手。记者芙蕾雅首次登场。尤里赌债四十万可利用。热度2声望1。",nearContextLimit:false}};
+  gs={week:3,beat:'铺垫建制',player:{name:'艾德里安·维特',codename:'操纵师',organization:'灰烬商会',background:'前金融风控专员'},panel:td.panel,saveSummary:td.system.saveSummary};
+  mh=[];narc=[];renderData(td);$('chBox').style.display='block';hideDbg();
+}
+
+// 初始化
+loadApi();renderP();
+$('sysP').addEventListener('input',function(){updCnt('sysP','pCnt','pTk');});
+$('sysLite').addEventListener('input',function(){updCnt('sysLite','lCnt','lTk');});
+</script>
+</body>
+</html>

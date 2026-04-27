@@ -1,0 +1,338 @@
+/**
+ * admin.js — 管理后台逻辑
+ */
+
+let adminCredentials = '';
+
+// ===== 登录 =====
+document.getElementById('adminLoginBtn').onclick = () => {
+  const user = document.getElementById('adminUser').value;
+  const pass = document.getElementById('adminPass').value;
+  adminCredentials = btoa(`${user}:${pass}`);
+  loadStats().then(ok => {
+    if (ok) {
+      document.getElementById('loginOverlay').style.display = 'none';
+      loadAllData();
+    } else {
+      const err = document.getElementById('loginError');
+      err.style.display = 'block';
+      err.textContent = '密码错误';
+    }
+  });
+};
+
+// Enter 键登录
+document.getElementById('adminPass').onkeydown = (e) => {
+  if (e.key === 'Enter') document.getElementById('adminLoginBtn').click();
+};
+
+// ===== 标签页切换 =====
+document.querySelectorAll('.admin-tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(`panel-${tab.dataset.panel}`).classList.add('active');
+  };
+});
+
+// ===== API 调用辅助 =====
+function adminFetch(url, options = {}) {
+  return fetch(url, {
+    ...options,
+    headers: {
+      ...options.headers,
+      'Authorization': `Basic ${adminCredentials}`
+    }
+  });
+}
+
+// ===== 加载统计 =====
+async function loadStats() {
+  try {
+    const res = await adminFetch('/api/admin/stats');
+    if (!res.ok) return false;
+    const s = await res.json();
+    document.getElementById('s-wallets').textContent = s.walletCount;
+    document.getElementById('s-games').textContent = s.gameCount;
+    document.getElementById('s-bugs').textContent = s.bugCount;
+    document.getElementById('s-api').textContent = s.apiCallCount;
+    document.getElementById('s-credits').textContent = s.totalCreditsUsed;
+    document.getElementById('s-keys').textContent = `${s.usedKeyCount}/${s.keyCount}`;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ===== 加载所有数据 =====
+function loadAllData() {
+  loadGames();
+  loadProviders();
+  loadBugs();
+  loadKeys();
+}
+
+// ===== 游戏管理 =====
+async function loadGames() {
+  const res = await adminFetch('/api/admin/games');
+  const games = await res.json();
+  const tbody = document.getElementById('gamesTable');
+  tbody.innerHTML = games.map(g => `
+    <tr>
+      <td><code>${g.slug}</code></td>
+      <td>${g.title}</td>
+      <td><span class="badge ${g.status === 'published' ? 'badge-ok' : 'badge-wn'}">${g.status}</span></td>
+      <td>
+        ${g.status === 'published'
+          ? `<button class="btn btn-sm btn-outline" onclick="toggleGame('${g.slug}','removed')">下架</button>`
+          : `<button class="btn btn-sm" onclick="toggleGame('${g.slug}','published')">上架</button>`}
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function toggleGame(slug, status) {
+  await adminFetch(`/api/admin/games/${slug}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  loadGames();
+  loadStats();
+}
+
+// 上传游戏
+document.getElementById('uploadGameBtn').onclick = async () => {
+  const slug = document.getElementById('newSlug').value.trim();
+  const title = document.getElementById('newTitle').value.trim();
+  const summary = document.getElementById('newSummary').value.trim();
+  const gameFile = document.getElementById('newGameFile').files[0];
+  const coverFile = document.getElementById('newCoverFile').files[0];
+  const msg = document.getElementById('uploadMsg');
+
+  if (!slug || !title) {
+    msg.style.display = 'block'; msg.style.color = 'var(--dn)'; msg.textContent = '请填写标识和名称';
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('slug', slug);
+  formData.append('title', title);
+  formData.append('summary', summary);
+  if (gameFile) formData.append('gameFile', gameFile);
+  if (coverFile) formData.append('coverFile', coverFile);
+
+  try {
+    const res = await adminFetch('/api/admin/games', { method: 'POST', body: formData });
+    const data = await res.json();
+    msg.style.display = 'block';
+    if (data.ok) {
+      msg.style.color = 'var(--ok)'; msg.textContent = '上架成功！';
+      document.getElementById('newSlug').value = '';
+      document.getElementById('newTitle').value = '';
+      document.getElementById('newSummary').value = '';
+      loadGames();
+      loadStats();
+    } else {
+      msg.style.color = 'var(--dn)'; msg.textContent = data.error || '上架失败';
+    }
+  } catch {
+    msg.style.display = 'block'; msg.style.color = 'var(--dn)'; msg.textContent = '网络错误';
+  }
+};
+
+// ===== API 供应商 =====
+const PROVIDER_TYPE_MAP = { chat: '文本对话', image: '生图', tts: '语音', video: '生视频' };
+const PROVIDER_TYPE_ORDER = ['chat', 'image', 'tts', 'video'];
+const PROVIDER_TYPE_COLORS = { chat: '', image: 'badge-wn', tts: 'badge-ok', video: 'badge-wn' };
+
+async function loadProviders() {
+  const res = await adminFetch('/api/admin/providers');
+  const providers = await res.json();
+  const tbody = document.getElementById('providersTable');
+
+  // 按类型分组
+  const grouped = {};
+  for (const type of PROVIDER_TYPE_ORDER) {
+    grouped[type] = [];
+  }
+  for (const p of providers) {
+    const t = p.type || 'chat';
+    if (!grouped[t]) grouped[t] = [];
+    grouped[t].push(p);
+  }
+
+  let html = '';
+  for (const type of PROVIDER_TYPE_ORDER) {
+    const list = grouped[type];
+    if (!list || list.length === 0) continue;
+    // 分组标题行
+    html += `<tr><td colspan="6" style="background:var(--bg1);font-weight:700;font-size:14px;padding:10px 12px;border-bottom:2px solid var(--bd);">${PROVIDER_TYPE_MAP[type] || type}（${list.length}）</td></tr>`;
+    for (const p of list) {
+      html += `
+        <tr>
+          <td>${p.name}</td>
+          <td><span class="badge ${PROVIDER_TYPE_COLORS[p.type] || ''}">${PROVIDER_TYPE_MAP[p.type] || p.type}</span></td>
+          <td><code>${p.model || '—'}</code></td>
+          <td>${p.cost_per_call}</td>
+          <td><span class="badge ${p.enabled ? 'badge-ok' : 'badge-wn'}">${p.enabled ? '启用' : '禁用'}</span></td>
+          <td>${p.api_key_encrypted ? '已配置' : '<span style="color:var(--txD)">未配置</span>'}</td>
+        </tr>`;
+    }
+  }
+
+  // 处理不在已知类型列表中的供应商
+  const knownTypes = new Set(PROVIDER_TYPE_ORDER);
+  const otherProviders = providers.filter(p => !knownTypes.has(p.type || 'chat'));
+  if (otherProviders.length > 0) {
+    html += `<tr><td colspan="6" style="background:var(--bg1);font-weight:700;font-size:14px;padding:10px 12px;border-bottom:2px solid var(--bd);">其他（${otherProviders.length}）</td></tr>`;
+    for (const p of otherProviders) {
+      html += `
+        <tr>
+          <td>${p.name}</td>
+          <td><span class="badge">${PROVIDER_TYPE_MAP[p.type] || p.type}</span></td>
+          <td><code>${p.model || '—'}</code></td>
+          <td>${p.cost_per_call}</td>
+          <td><span class="badge ${p.enabled ? 'badge-ok' : 'badge-wn'}">${p.enabled ? '启用' : '禁用'}</span></td>
+          <td>${p.api_key_encrypted ? '已配置' : '<span style="color:var(--txD)">未配置</span>'}</td>
+        </tr>`;
+    }
+  }
+
+  if (html === '') {
+    html = '<tr><td colspan="6" style="text-align:center;color:var(--txM);padding:24px;">暂无供应商</td></tr>';
+  }
+
+  tbody.innerHTML = html;
+}
+
+document.getElementById('addProviderBtn').onclick = async () => {
+  const pName = document.getElementById('pName').value.trim();
+  const pType = document.getElementById('pType').value;
+  const pUrl = document.getElementById('pUrl').value.trim();
+  const pModel = document.getElementById('pModel').value.trim();
+  const pApiKeyEl = document.getElementById('pApiKey');
+  const pApiKey = pApiKeyEl ? pApiKeyEl.value.trim() : '';
+  const pCost = parseInt(document.getElementById('pCost').value) || 1;
+
+  if (!pName) {
+    alert('请填写供应商名称');
+    return;
+  }
+
+  try {
+    const res = await adminFetch('/api/admin/providers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: pName,
+        type: pType,
+        baseUrl: pUrl,
+        model: pModel,
+        apiKey: pApiKey,
+        costPerCall: pCost
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.error || '添加失败');
+      return;
+    }
+  } catch (e) {
+    alert('网络错误');
+    return;
+  }
+
+  // 清空表单
+  document.getElementById('pName').value = '';
+  document.getElementById('pUrl').value = '';
+  document.getElementById('pModel').value = '';
+  if (pApiKeyEl) pApiKeyEl.value = '';
+  document.getElementById('pCost').value = '1';
+  loadProviders();
+  loadStats();
+};
+
+// ===== Bug 中心 =====
+async function loadBugs(gameFilter) {
+  const url = gameFilter ? `/api/admin/bugs?game=${gameFilter}` : '/api/admin/bugs';
+  const res = await adminFetch(url);
+  const bugs = await res.json();
+  const tbody = document.getElementById('bugsTable');
+  const typeEmoji = { crash: '🔴', display: '🟡', text: '🟢', ai_quality: '🔵', other: '⚪' };
+
+  tbody.innerHTML = bugs.map(b => `
+    <tr>
+      <td>#${b.id}</td>
+      <td>${b.game_slug || '—'}</td>
+      <td>${typeEmoji[b.bug_type] || '⚪'} ${b.bug_type}</td>
+      <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${b.description}</td>
+      <td>
+        <select class="form-select" style="width:100px;padding:4px 8px;font-size:12px;"
+          onchange="updateBug(${b.id}, this.value)">
+          <option value="pending" ${b.status==='pending'?'selected':''}>待处理</option>
+          <option value="fixed" ${b.status==='fixed'?'selected':''}>已修复</option>
+          <option value="wontfix" ${b.status==='wontfix'?'selected':''}>不修复</option>
+        </select>
+      </td>
+      <td style="font-size:12px;color:var(--txM);">${b.created_at || '—'}</td>
+    </tr>
+  `).join('');
+
+  // 更新筛选器
+  const filter = document.getElementById('bugFilter');
+  const games = [...new Set(bugs.map(b => b.game_slug).filter(Boolean))];
+  const currentVal = filter.value;
+  filter.innerHTML = '<option value="">全部游戏</option>' +
+    games.map(g => `<option value="${g}" ${g===currentVal?'selected':''}>${g}</option>`).join('');
+}
+
+async function updateBug(id, status) {
+  await adminFetch(`/api/admin/bugs/${id}/status`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+}
+
+document.getElementById('bugFilter').onchange = () => {
+  loadBugs(document.getElementById('bugFilter').value || null);
+};
+
+// ===== 充值密钥 =====
+async function loadKeys() {
+  const res = await adminFetch('/api/admin/recharge-keys');
+  const keys = await res.json();
+  const tbody = document.getElementById('keysTable');
+  tbody.innerHTML = keys.map(k => `
+    <tr>
+      <td><code>${k.code}</code></td>
+      <td>${k.credits}</td>
+      <td>${k.usedBy ? `<code style="font-size:11px;">${k.usedBy.slice(0,8)}...</code>` : '—'}</td>
+      <td style="font-size:12px;color:var(--txM);">${k.usedAt || '—'}</td>
+      <td style="font-size:12px;color:var(--txM);">${k.createdAt || '—'}</td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('genKeysBtn').onclick = async () => {
+  const count = parseInt(document.getElementById('keyCount').value) || 5;
+  const credits = parseInt(document.getElementById('keyCredits').value) || 100;
+  const res = await adminFetch('/api/admin/recharge-keys/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ count, credits })
+  });
+  const keys = await res.json();
+  document.getElementById('newKeys').innerHTML =
+    '<div style="margin-bottom:8px;color:var(--ok);">生成成功：</div>' +
+    keys.map(k => `<div>${k.code} (${k.credits}点)</div>`).join('');
+  loadKeys();
+  loadStats();
+};
+
+// 主题初始化
+document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+});

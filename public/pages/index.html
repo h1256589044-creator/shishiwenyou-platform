@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>石室文游</title>
+  <link rel="stylesheet" href="/public/css/platform.css">
+</head>
+<body data-theme="day">
+  <canvas id="particles"></canvas>
+  <div class="watermark">峨岷山上石</div>
+
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <a href="/" class="topbar-brand">
+      <span class="seal">石</span>
+      <span>石室文游</span>
+    </a>
+    <nav>
+      <a href="/">游戏</a>
+      <a href="/settings">设置</a>
+      <button class="theme-btn" id="themeToggle">☀</button>
+    </nav>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-seal" style="animation: sealIn 1.2s ease both;">石</div>
+    <h1>石室文游</h1>
+    <p class="subtitle">Stone Chamber Text Adventures</p>
+    <p class="quote">以文字为舟，以想象为帆<br>在石室之中，遨游万千世界</p>
+    <div class="scroll-hint">↓</div>
+  </section>
+
+  <!-- 统计条 -->
+  <div class="stats-strip">
+    <div><span class="stat-num" id="gameCount">-</span> 游戏</div>
+    <span class="divider">|</span>
+    <div><span class="stat-num" id="tagCount">-</span> 标签</div>
+    <span class="divider">|</span>
+    <div>更新于 <span id="updateDate">-</span></div>
+  </div>
+
+  <!-- 游戏目录 -->
+  <section class="library">
+    <h2>游 戏 目 录</h2>
+    <div class="filter-tags" id="filterTags">
+      <button class="filter-tag active" data-tag="all">全部</button>
+    </div>
+    <div class="game-grid" id="gameGrid">
+      <!-- 动态加载 -->
+    </div>
+  </section>
+
+  <!-- 关于 -->
+  <section class="about">
+    <div class="seal">石</div>
+    <p>石室文游是一个 AI 图文互动游戏平台。<br>每一个故事都是独一无二的冒险。</p>
+  </section>
+
+  <!-- 页脚 -->
+  <footer class="site-footer">
+    <span class="seal" style="width:28px;height:28px;font-size:14px;margin-bottom:8px;display:inline-grid;">石</span>
+    <div>石室文游 &copy; 2026</div>
+  </footer>
+
+  <!-- 新手引导弹窗 -->
+  <div id="guideOverlay" style="
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:9999;
+    background:rgba(0,0,0,.55);
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    align-items:center;
+    justify-content:center;
+  ">
+    <div style="
+      background:var(--bg1);
+      border:1px solid var(--bg3);
+      border-radius:var(--rL);
+      padding:40px 36px 32px;
+      max-width:480px;
+      width:90%;
+      box-shadow:var(--shL);
+      text-align:center;
+      animation:fadeUp .5s ease both;
+    ">
+      <div class="seal" style="width:56px;height:56px;font-size:32px;margin:0 auto 20px;">石</div>
+      <h2 style="font-size:22px;letter-spacing:4px;color:var(--txB);margin-bottom:12px;">欢迎来到石室文游</h2>
+      <p style="color:var(--txM);font-size:14px;line-height:2;margin-bottom:20px;">
+        一个 AI 图文互动游戏平台<br>
+        在这里，每一个故事都是独一无二的冒险。
+      </p>
+      <div style="
+        background:var(--bg0);
+        border:1px solid var(--bg3);
+        border-radius:var(--r);
+        padding:16px 20px;
+        text-align:left;
+        margin-bottom:20px;
+        font-size:13px;
+        color:var(--tx);
+        line-height:2;
+      ">
+        <div style="color:var(--ac);font-weight:700;margin-bottom:6px;letter-spacing:1px;">快速上手：</div>
+        <div>① 浏览游戏目录，找到感兴趣的作品</div>
+        <div>② 点击卡片进入游戏</div>
+        <div>③ 在 <a href="/settings" style="color:var(--ac);text-decoration:underline;">设置页</a> 配置 API 密钥</div>
+        <div>④ 开始你的文字冒险之旅</div>
+      </div>
+      <div style="
+        background:rgba(58,106,58,.1);
+        border:1px solid var(--ok);
+        border-radius:var(--r);
+        padding:10px 16px;
+        font-size:13px;
+        color:var(--ok);
+        margin-bottom:24px;
+        letter-spacing:0.5px;
+      ">
+        🎁 新玩家获赠 <strong>50 积分</strong>，可免费体验游戏
+      </div>
+      <button id="guideCloseBtn" class="btn" style="width:100%;justify-content:center;font-size:15px;padding:12px 24px;letter-spacing:3px;">
+        开始探索
+      </button>
+    </div>
+  </div>
+
+  <script src="/public/js/app.js"></script>
+  <script>
+    // 新手引导
+    (function() {
+      if (!localStorage.getItem('shishi_guide_done')) {
+        var overlay = document.getElementById('guideOverlay');
+        overlay.style.display = 'flex';
+        document.getElementById('guideCloseBtn').addEventListener('click', function() {
+          localStorage.setItem('shishi_guide_done', '1');
+          overlay.style.display = 'none';
+        });
+        overlay.addEventListener('click', function(e) {
+          if (e.target === overlay) {
+            localStorage.setItem('shishi_guide_done', '1');
+            overlay.style.display = 'none';
+          }
+        });
+      }
+    })();
+
+    // 加载游戏列表
+    async function loadGames() {
+      try {
+        const res = await fetch('/api/games');
+        const games = await res.json();
+        const grid = document.getElementById('gameGrid');
+        const countEl = document.getElementById('gameCount');
+        const dateEl = document.getElementById('updateDate');
+
+        countEl.textContent = games.length;
+        dateEl.textContent = new Date().toLocaleDateString('zh-CN');
+
+        // 收集标签
+        const allTags = new Set();
+        games.forEach(g => {
+          if (Array.isArray(g.tags)) g.tags.forEach(t => allTags.add(t));
+        });
+        document.getElementById('tagCount').textContent = allTags.size || '—';
+
+        // 渲染标签过滤器
+        const tagsContainer = document.getElementById('filterTags');
+        allTags.forEach(tag => {
+          const btn = document.createElement('button');
+          btn.className = 'filter-tag';
+          btn.dataset.tag = tag;
+          btn.textContent = tag;
+          btn.onclick = () => filterByTag(tag);
+          tagsContainer.appendChild(btn);
+        });
+
+        // 渲染卡片
+        grid.innerHTML = '';
+        games.forEach(game => {
+          const card = document.createElement('a');
+          card.className = 'gcard';
+          card.href = `/play/${game.slug}`;
+          card.dataset.tags = JSON.stringify(game.tags || []);
+
+          const coverHtml = game.cover_path
+            ? `<img class="gcard-cover" src="${game.cover_path}" alt="${game.title}" onerror="this.outerHTML='<div class=gcard-cover-placeholder>${game.title[0]}</div>'">`
+            : `<div class="gcard-cover-placeholder">${game.title[0]}</div>`;
+
+          card.innerHTML = `
+            ${coverHtml}
+            <div class="gcard-body">
+              <div class="gcard-title">${game.title}</div>
+              <div class="gcard-summary">${game.summary || ''}</div>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      } catch (e) {
+        console.error('加载游戏失败:', e);
+      }
+    }
+
+    function filterByTag(tag) {
+      document.querySelectorAll('.filter-tag').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tag === tag || (tag === 'all' && btn.dataset.tag === 'all'));
+      });
+      document.querySelectorAll('.gcard').forEach(card => {
+        if (tag === 'all') {
+          card.style.display = '';
+        } else {
+          const tags = JSON.parse(card.dataset.tags || '[]');
+          card.style.display = tags.includes(tag) ? '' : 'none';
+        }
+      });
+    }
+
+    // 全部标签按钮
+    document.querySelector('[data-tag="all"]').onclick = () => filterByTag('all');
+
+    loadGames();
+    initWallet();
+  </script>
+</body>
+</html>

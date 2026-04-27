@@ -1,0 +1,58 @@
+[
+  {
+    "slug": "ashcrow",
+    "title": "灰鸦城",
+    "summary": "黑帮经营与多周目叙事文字游戏。",
+    "coverPath": "/storage/covers/ashcrow.jpg",
+    "entryPath": "/storage/games/ashcrow/index.html",
+    "tags": ["黑帮", "经营", "文字冒险"]
+  },
+  {
+    "slug": "rome",
+    "title": "元老院之影",
+    "summary": "古罗马题材的历史模拟文字游戏。",
+    "coverPath": "/storage/covers/Rome.jpg",
+    "entryPath": "/storage/games/rome/index.html",
+    "tags": ["历史", "策略", "罗马"]
+  },
+  {
+    "slug": "hogwarts",
+    "title": "霍格沃茨：入学通知书",
+    "summary": "霍格沃茨高自由度模拟器，四大学院、魔法课程、分院帽。",
+    "coverPath": "",
+    "entryPath": "/storage/games/hogwarts/index.html",
+    "tags": ["RPG", "养成", "魔法"]
+  },
+  {
+    "slug": "blasphemy",
+    "title": "亵渎之窗",
+    "summary": "维多利亚哥特风格的神秘学互动故事。",
+    "coverPath": "",
+    "entryPath": "/storage/games/blasphemy/index.html",
+    "tags": ["哥特", "神秘学", "互动故事"]
+  },
+  {
+    "slug": "fated",
+    "title": "天命之人",
+    "summary": "北欧符文与命运交织的沉浸式文字冒险。",
+    "coverPath": "",
+    "entryPath": "/storage/games/fated/index.html",
+    "tags": ["文字冒险", "北欧", "命运"]
+  },
+  {
+    "slug": "frost-echo",
+    "title": "霜中回响",
+    "summary": "1920s北欧教团模拟器，信仰与权力的博弈。",
+    "coverPath": "",
+    "entryPath": "/storage/games/frost-echo/index.html",
+    "tags": ["模拟经营", "北欧", "教团"]
+  },
+  {
+    "slug": "star-abyss",
+    "title": "星渊契约",
+    "summary": "哨兵向导太空歌剧，支持AI生图的沉浸式AVG。",
+    "coverPath": "",
+    "entryPath": "/storage/games/star-abyss/index.html",
+    "tags": ["AVG", "可生图", "太空歌剧"]
+  }
+]

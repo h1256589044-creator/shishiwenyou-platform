@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>创作者工坊 — 石室文游</title>
+  <link rel="stylesheet" href="/public/css/platform.css">
+  <style>
+    /* ===== 工坊专用样式 ===== */
+    .workshop-sidebar { overflow-y: auto; }
+    .workshop-sidebar h2 { display: flex; align-items: center; gap: 8px; }
+
+    .sidebar-section-title {
+      font-size: 11px; color: var(--txD); letter-spacing: 2px;
+      text-transform: uppercase; margin: 16px 0 6px; padding-left: 4px;
+      font-family: "SF Mono", "Fira Code", Consolas, monospace;
+    }
+
+    .project-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 16px; }
+    .project-card {
+      background: var(--bg1); border: 1px solid var(--bg3); border-radius: var(--rL);
+      padding: 20px; cursor: pointer; transition: all .2s; position: relative;
+    }
+    .project-card:hover { border-color: var(--ac); transform: translateY(-2px); box-shadow: var(--sh); }
+    .project-card h3 { font-size: 16px; color: var(--txB); margin-bottom: 6px; }
+    .project-card p { font-size: 13px; color: var(--txM); line-height: 1.6; }
+    .project-card .card-meta { font-size: 11px; color: var(--txD); margin-top: 10px; font-family: "SF Mono", Consolas, monospace; }
+    .project-card .card-actions { display: flex; gap: 6px; margin-top: 12px; }
+    .project-card .card-status {
+      position: absolute; top: 12px; right: 12px; font-size: 10px;
+      padding: 2px 8px; border-radius: 10px;
+      font-family: "SF Mono", Consolas, monospace;
+    }
+
+    /* 编辑视图面板 */
+    .editor-panel { display: none; }
+    .editor-panel.active { display: block; }
+
+    .editor-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 20px; flex-wrap: wrap; gap: 8px;
+    }
+    .editor-header h1 { margin: 0; font-size: 24px; letter-spacing: 3px; }
+    .editor-header .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* 世界书 */
+    .wb-group { margin-bottom: 20px; }
+    .wb-group-title {
+      font-size: 13px; font-weight: 600; color: var(--ac); letter-spacing: 1px;
+      padding: 6px 0; border-bottom: 1px solid var(--bg3); margin-bottom: 8px;
+    }
+    .wb-entry { background: var(--bg1); border: 1px solid var(--bg3); border-radius: 6px; margin-bottom: 6px; overflow: hidden; }
+    .wb-entry.wb-disabled { opacity: .5; }
+    .wb-entry-header {
+      padding: 10px 14px; cursor: pointer; display: flex;
+      justify-content: space-between; align-items: center; font-size: 14px;
+    }
+    .wb-entry-header:hover { background: var(--bg0); }
+    .wb-entry-name { font-weight: 500; }
+    .wb-entry-badges { display: flex; gap: 6px; align-items: center; }
+    .wb-entry-edit { padding: 12px 14px; border-top: 1px solid var(--bg3); background: var(--bg0); }
+
+    /* 同步状态指示 */
+    .sync-indicator {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--txM); padding: 4px 10px;
+      border-radius: 20px; background: var(--bg2);
+      font-family: "SF Mono", Consolas, monospace;
+    }
+    .sync-indicator.synced { color: var(--ok); }
+    .sync-indicator.dirty { color: var(--wn); }
+    .sync-indicator.syncing { color: var(--ac); }
+
+    /* 预览聊天 */
+    .preview-chat-container {
+      border: 1px solid var(--bg3); border-radius: var(--rL);
+      background: var(--bg0); overflow: hidden;
+    }
+    .preview-chat-messages {
+      height: 50vh; overflow-y: auto; padding: 16px;
+    }
+    .preview-msg { padding: 10px 14px; margin: 8px 0; border-radius: 6px; animation: fadeUp .3s; }
+    .preview-msg-ai { background: var(--bg1); border-left: 3px solid var(--ac); }
+    .preview-msg-user { background: var(--bg2); border-right: 3px solid var(--ac); margin-left: 40px; text-align: right; }
+    .preview-msg-sys { text-align: center; font-size: 12px; color: var(--txD); border: 1px dashed var(--bg3); padding: 6px; }
+    .preview-options { display: flex; flex-direction: column; gap: 6px; padding: 0 16px 8px; }
+    .preview-options button {
+      padding: 10px 14px; font-size: 13px; background: var(--bg1);
+      border: 1px solid var(--bg3); cursor: pointer; text-align: left;
+      border-radius: 4px; color: var(--tx); font-family: inherit;
+    }
+    .preview-options button:hover { border-color: var(--ac); color: var(--ac); }
+    .preview-input-row { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--bg3); }
+    .preview-input-row textarea {
+      flex: 1; font: 14px inherit; padding: 10px; border: 1px solid var(--bg3);
+      border-radius: 4px; resize: none; min-height: 44px; background: var(--bg1); color: var(--tx);
+    }
+    .preview-input-row textarea:focus { outline: none; border-color: var(--ac); }
+
+    /* AI 辅助面板 */
+    .ai-assist-panel {
+      background: var(--bg1); border: 1px solid var(--bg3); border-radius: var(--rL);
+      padding: 20px; margin-bottom: 16px;
+    }
+    .ai-assist-panel h3 { font-size: 15px; margin-bottom: 12px; color: var(--txB); letter-spacing: 1px; }
+
+    /* toast 通知 */
+    .toast-container {
+      position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+    }
+    .toast {
+      padding: 10px 20px; border-radius: var(--r); font-size: 13px;
+      box-shadow: var(--shL); animation: fadeUp .3s;
+      max-width: 360px;
+    }
+    .toast-ok { background: var(--ok); color: #fff; }
+    .toast-dn { background: var(--dn); color: #fff; }
+    .toast-wn { background: var(--wn); color: #fff; }
+    .toast-info { background: var(--bg1); color: var(--tx); border: 1px solid var(--bg3); }
+
+    /* 确认模态 */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 500;
+      background: rgba(0,0,0,.4); justify-content: center; align-items: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--bg1); border: 1px solid var(--bg3); border-radius: var(--rL);
+      padding: 32px; max-width: 440px; width: 90%; box-shadow: var(--shL);
+    }
+    .modal-box h2 { font-size: 18px; margin-bottom: 12px; }
+    .modal-box p { color: var(--txM); font-size: 14px; margin-bottom: 20px; }
+    .modal-box .actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+    /* API 设置面板 */
+    .api-settings-card {
+      background: var(--bg1); border: 1px solid var(--bg3); border-radius: var(--rL);
+      padding: 20px; margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body data-theme="day">
+  <header class="topbar">
+    <a href="/" class="topbar-brand">
+      <span class="seal">石</span>
+      <span>石室文游 · 工坊</span>
+    </a>
+    <nav>
+      <a href="/">前台</a>
+      <a href="/admin">后台</a>
+      <button class="theme-btn" id="themeToggle">☀</button>
+    </nav>
+  </header>
+
+  <!-- 未登录状态 -->
+  <div id="loginPrompt" class="settings-shell" style="text-align:center;padding-top:120px;">
+    <div class="seal" style="width:64px;height:64px;font-size:36px;margin:0 auto 24px;">石</div>
+    <h1 style="margin-bottom:16px;">创作者工坊</h1>
+    <p style="color:var(--txM);margin-bottom:32px;">登录后即可管理你的游戏项目</p>
+    <a href="/creator-login" class="btn">创作者登录</a>
+  </div>
+
+  <!-- 已登录状态 -->
+  <div id="workshopContent" style="display:none;">
+    <div class="workshop-shell">
+      <!-- ===== 侧栏 ===== -->
+      <aside class="workshop-sidebar" id="workshopSidebar">
+        <h2>工坊</h2>
+        <div style="font-size:13px;color:var(--txM);margin-bottom:16px;">
+          欢迎, <span id="creatorName">—</span>
+        </div>
+
+        <!-- 项目列表模式下的侧栏 -->
+        <div id="sidebarListMode">
+          <button class="workshop-nav-item active" data-section="projects" onclick="Workshop.showSection('projects')">项目列表</button>
+          <button class="workshop-nav-item" data-section="create" onclick="Workshop.showSection('create')">新建项目</button>
+          <button class="workshop-nav-item" data-section="api-settings" onclick="Workshop.showSection('api-settings')">API 设置</button>
+        </div>
+
+        <!-- 项目编辑模式下的侧栏 -->
+        <div id="sidebarEditMode" style="display:none;">
+          <button class="btn btn-sm btn-outline" id="backToListBtn" onclick="Workshop.backToList()" style="width:100%;justify-content:center;margin-bottom:12px;">
+            ← 返回项目列表
+          </button>
+          <div id="editProjectTitle" style="font-size:14px;font-weight:700;color:var(--txB);margin-bottom:12px;padding:0 4px;"></div>
+          <div class="sidebar-section-title">编辑</div>
+          <button class="workshop-nav-item active" data-edit-section="info" onclick="Workshop.showEditSection('info')">基本信息</button>
+          <button class="workshop-nav-item" data-edit-section="worldbook" onclick="Workshop.showEditSection('worldbook')">世界书</button>
+          <button class="workshop-nav-item" data-edit-section="rules" onclick="Workshop.showEditSection('rules')">数值体系</button>
+          <div class="sidebar-section-title">测试</div>
+          <button class="workshop-nav-item" data-edit-section="preview" onclick="Workshop.showEditSection('preview')">预览试玩</button>
+          <div class="sidebar-section-title">发布</div>
+          <button class="workshop-nav-item" data-edit-section="publish" onclick="Workshop.showEditSection('publish')">发布管理</button>
+        </div>
+
+        <div style="flex:1;"></div>
+        <button class="btn btn-sm btn-outline" id="logoutBtn" style="width:100%;justify-content:center;">退出登录</button>
+      </aside>
+
+      <!-- ===== 主内容区 ===== -->
+      <main class="workshop-main">
+
+        <!-- ====== 项目列表视图 ====== -->
+        <div id="listView">
+          <!-- 项目列表 -->
+          <div id="sec-projects" class="editor-panel active">
+            <div class="editor-header">
+              <h1>我的项目</h1>
+              <div class="actions">
+                <button class="btn btn-sm" onclick="Workshop.showSection('create')">+ 新建项目</button>
+              </div>
+            </div>
+            <div id="projectList" class="project-card-grid">
+              <p style="color:var(--txM);">加载中...</p>
+            </div>
+          </div>
+
+          <!-- 新建项目 -->
+          <div id="sec-create" class="editor-panel">
+            <div class="editor-header">
+              <h1>新建项目</h1>
+            </div>
+            <div class="card" style="max-width:600px;">
+              <div class="form-group">
+                <label>项目名称</label>
+                <input class="form-input" id="projName" placeholder="我的新游戏" maxlength="50">
+              </div>
+              <div class="form-group">
+                <label>项目描述</label>
+                <textarea class="form-textarea" id="projDesc" placeholder="简单描述你的游戏世界观、玩法..." rows="4"></textarea>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn" id="createProjBtn">创建项目</button>
+                <button class="btn btn-outline" onclick="Workshop.showSection('projects')">取消</button>
+              </div>
+              <div id="projMsg" style="margin-top:8px;font-size:13px;display:none;"></div>
+            </div>
+          </div>
+
+          <!-- API 设置 -->
+          <div id="sec-api-settings" class="editor-panel">
+            <div class="editor-header">
+              <h1>API 设置</h1>
+            </div>
+            <div class="api-settings-card" style="max-width:600px;">
+              <h2 style="font-size:16px;margin-bottom:12px;">钱包与积分</h2>
+              <p style="color:var(--txM);font-size:13px;margin-bottom:16px;">
+                工坊复用平台玩家钱包系统进行 API 调用。预览试玩和 AI 辅助创作都会消耗钱包积分。
+              </p>
+              <div class="form-group">
+                <label>当前钱包 ID</label>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <input class="form-input" id="apiWalletId" readonly style="flex:1;font-family:'SF Mono',Consolas,monospace;font-size:12px;">
+                  <button class="btn btn-sm btn-outline" onclick="Workshop.refreshWallet()">刷新</button>
+                </div>
+              </div>
+              <div style="display:flex;gap:16px;align-items:center;margin-top:12px;">
+                <div>
+                  <div class="credits-display" id="apiCredits" style="font-size:28px;">—</div>
+                  <div class="credits-label">剩余积分</div>
+                </div>
+                <div style="flex:1;font-size:13px;color:var(--txM);">
+                  积分不足时请前往 <a href="/settings" style="color:var(--ac);">设置页</a> 充值。
+                </div>
+              </div>
+            </div>
+            <div class="api-settings-card" style="max-width:600px;">
+              <h2 style="font-size:16px;margin-bottom:12px;">连接测试</h2>
+              <p style="color:var(--txM);font-size:13px;margin-bottom:12px;">发送一条测试请求验证 API 代理是否正常工作。</p>
+              <button class="btn btn-sm" id="testApiBtn" onclick="Workshop.testApi()">测试 API 连接</button>
+              <div id="apiTestResult" style="margin-top:8px;font-size:13px;display:none;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ====== 项目编辑视图 ====== -->
+        <div id="editView" style="display:none;">
+
+          <!-- 基本信息 -->
+          <div id="edit-info" class="editor-panel active">
+            <div class="editor-header">
+              <h1>基本信息</h1>
+              <div class="actions">
+                <button class="btn btn-sm" onclick="Workshop.saveProjectInfo()">保存信息</button>
+                <button class="btn btn-sm btn-outline" style="color:var(--dn);" onclick="Workshop.confirmDeleteProject()">删除项目</button>
+              </div>
+            </div>
+            <div class="card" style="max-width:600px;">
+              <div class="form-group">
+                <label>项目名称</label>
+                <input class="form-input" id="editProjName" placeholder="项目名称" maxlength="50">
+              </div>
+              <div class="form-group">
+                <label>项目描述</label>
+                <textarea class="form-textarea" id="editProjDesc" placeholder="描述你的游戏..." rows="4"></textarea>
+              </div>
+              <div id="editProjMeta" style="font-size:12px;color:var(--txD);margin-top:8px;font-family:'SF Mono',Consolas,monospace;"></div>
+            </div>
+          </div>
+
+          <!-- 世界书编辑器 -->
+          <div id="edit-worldbook" class="editor-panel">
+            <div class="editor-header">
+              <h1>世界书编辑器 <span id="wb-count" style="font-size:14px;color:var(--txM);font-weight:normal;"></span></h1>
+              <div class="actions">
+                <span class="sync-indicator" id="wbSyncStatus">未同步</span>
+                <button class="btn btn-sm" onclick="Workshop.syncWorldbookToServer()">同步到服务器</button>
+                <button class="btn btn-sm btn-outline" onclick="Workshop.addWbEntry()">+ 新条目</button>
+                <button class="btn btn-sm btn-outline" onclick="Workshop.exportWorldbook()">导出</button>
+                <button class="btn btn-sm btn-outline" onclick="Workshop.importWorldbook()">导入</button>
+                <button class="btn btn-sm btn-outline" onclick="Workshop.resetWorldbook()">恢复默认</button>
+              </div>
+            </div>
+            <!-- AI 辅助生成 -->
+            <div class="ai-assist-panel">
+              <h3>AI 辅助创作</h3>
+              <p style="color:var(--txM);font-size:13px;margin-bottom:12px;">描述你想要的世界书条目，AI 将帮你生成内容。</p>
+              <div class="form-group" style="margin-bottom:8px;">
+                <textarea class="form-textarea" id="aiWbPrompt" placeholder="例如：生成一个关于魔法学院的世界设定条目，包括学院的历史、院系划分、重要人物..." rows="3"></textarea>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn btn-sm" onclick="Workshop.aiGenerateWbEntry()" id="aiGenWbBtn">用 AI 生成条目</button>
+                <span id="aiGenWbStatus" style="font-size:12px;color:var(--txM);"></span>
+              </div>
+            </div>
+            <div id="wb-list"></div>
+          </div>
+
+          <!-- 数值养成体系 -->
+          <div id="edit-rules" class="editor-panel">
+            <div class="editor-header">
+              <h1>数值养成体系</h1>
+              <div class="actions">
+                <span class="sync-indicator" id="rulesSyncStatus">未同步</span>
+                <button class="btn btn-sm" onclick="Workshop.syncRulesToServer()">同步到服务器</button>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h2 style="margin:0;">属性列表</h2>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <select class="form-select" id="new-attr-cat" style="width:120px;padding:4px 8px;font-size:12px;">
+                    <option value="base">基础属性</option>
+                    <option value="resource">资源</option>
+                    <option value="relation">关系值</option>
+                  </select>
+                  <button class="btn btn-sm" onclick="Workshop.addAttr()">+ 添加</button>
+                </div>
+              </div>
+              <div id="rules-attrs"></div>
+            </div>
+            <div class="card" style="margin-bottom:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h2 style="margin:0;">触发规则</h2>
+                <button class="btn btn-sm" onclick="Workshop.addTrigger()">+ 添加规则</button>
+              </div>
+              <div id="rules-triggers"></div>
+            </div>
+            <div class="card" style="margin-bottom:16px;">
+              <h2 style="margin-bottom:12px;">战斗系统</h2>
+              <div id="rules-combat"></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:16px;">
+              <button class="btn" onclick="Workshop.generatePanelFormat()">生成面板格式提示词</button>
+              <button class="btn btn-outline" onclick="Workshop.exportRules()">导出规则</button>
+              <button class="btn btn-outline" onclick="Workshop.importRules()">导入规则</button>
+            </div>
+            <textarea class="form-textarea" id="panel-format-output" style="display:none;min-height:200px;font-size:12px;font-family:monospace;" readonly></textarea>
+          </div>
+
+          <!-- 预览试玩 -->
+          <div id="edit-preview" class="editor-panel">
+            <div class="editor-header">
+              <h1>预览试玩</h1>
+              <div class="actions">
+                <button class="btn btn-sm" onclick="Workshop.startPreview()">开始试玩</button>
+                <button class="btn btn-sm btn-outline" onclick="Workshop.resetPreview()">重置对话</button>
+                <button class="btn btn-sm btn-outline" onclick="Workshop.exportPreviewHtml()">导出为 HTML</button>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:16px;">
+              <p style="color:var(--txM);font-size:13px;">
+                将当前世界书 + 数值体系组合为可玩的游戏预览。预览使用平台 API 代理（消耗钱包积分）。
+              </p>
+            </div>
+            <div class="preview-chat-container" id="previewContainer" style="display:none;">
+              <div class="preview-chat-messages" id="previewMessages"></div>
+              <div class="preview-options" id="previewOptions"></div>
+              <div class="preview-input-row">
+                <textarea id="previewInput" placeholder="输入你的行动..." rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();Workshop.sendPreview();}"></textarea>
+                <button class="btn btn-sm" onclick="Workshop.sendPreview()">发送</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 发布管理 -->
+          <div id="edit-publish" class="editor-panel">
+            <div class="editor-header">
+              <h1>发布管理</h1>
+            </div>
+            <div class="card" style="max-width:600px;">
+              <h2 style="margin-bottom:12px;">发布为平台游戏</h2>
+              <p style="color:var(--txM);font-size:13px;margin-bottom:16px;">
+                将当前项目的世界书和数值体系打包为一个完整的游戏，发布到石室文游平台供玩家游玩。
+                发布前请确保已同步最新的世界书和数值数据到服务器。
+              </p>
+              <div id="publishStatus" style="margin-bottom:16px;"></div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn" onclick="Workshop.publishProject()">发布游戏</button>
+                <button class="btn btn-outline" onclick="Workshop.syncAllToServer()">同步全部到服务器</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast 容器 -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- 确认删除弹窗 -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal-box">
+      <h2>确认删除</h2>
+      <p>删除项目后将无法恢复，包括所有世界书和数值数据。确定要删除吗？</p>
+      <div class="actions">
+        <button class="btn btn-outline" onclick="Workshop.closeDeleteModal()">取消</button>
+        <button class="btn" style="background:var(--dn);border-color:var(--dn);" onclick="Workshop.deleteProject()">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="watermark">峨岷山上石</div>
+
+  <script src="/public/js/app.js"></script>
+  <script src="/public/js/workshop.js"></script>
+  <script>
+    const token = localStorage.getItem('shishi_creator_token');
+
+    if (token) {
+      document.getElementById('loginPrompt').style.display = 'none';
+      document.getElementById('workshopContent').style.display = 'block';
+
+      const creator = JSON.parse(localStorage.getItem('shishi_creator') || '{}');
+      document.getElementById('creatorName').textContent = creator.displayName || creator.username || '—';
+
+      // 初始化工坊
+      Workshop.init(token);
+
+      // 退出
+      document.getElementById('logoutBtn').onclick = () => {
+        localStorage.removeItem('shishi_creator_token');
+        localStorage.removeItem('shishi_creator');
+        location.reload();
+      };
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>设置 — 石室文游</title>
+  <link rel="stylesheet" href="/public/css/platform.css">
+</head>
+<body data-theme="day">
+  <canvas id="particles"></canvas>
+  <div class="watermark">峨岷山上石</div>
+
+  <header class="topbar">
+    <a href="/" class="topbar-brand">
+      <span class="seal">石</span>
+      <span>石室文游</span>
+    </a>
+    <nav>
+      <a href="/">游戏</a>
+      <a href="/settings">设置</a>
+      <button class="theme-btn" id="themeToggle">☀</button>
+    </nav>
+  </header>
+
+  <div class="settings-shell">
+    <h1>设 置</h1>
+
+    <!-- 钱包 -->
+    <div class="card">
+      <h2>匿名钱包</h2>
+      <div style="margin-bottom:16px;">
+        <div class="credits-display" id="creditsDisplay">—</div>
+        <div class="credits-label">可用积分</div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <span style="font-size:13px;color:var(--txM);">钱包 ID</span>
+        <div class="wallet-id" id="walletIdDisplay">—</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-outline" id="exportWallet">导出钱包</button>
+        <button class="btn btn-sm btn-outline" id="importWallet">导入钱包</button>
+      </div>
+    </div>
+
+    <!-- 充值 -->
+    <div class="card">
+      <h2>充值密钥</h2>
+      <p style="font-size:14px;color:var(--txM);margin-bottom:12px;">输入充值密钥兑换积分</p>
+      <div style="display:flex;gap:8px;">
+        <input class="form-input" id="rechargeKey" placeholder="SK-XXXXXXXXXXXX" style="flex:1;">
+        <button class="btn btn-sm" id="redeemBtn">兑换</button>
+      </div>
+      <div id="redeemMsg" style="margin-top:8px;font-size:13px;display:none;"></div>
+    </div>
+
+    <!-- 文本 API -->
+    <div class="card">
+      <h2>文本 API（对话 / LLM）</h2>
+      <p style="font-size:14px;color:var(--txM);margin-bottom:16px;">
+        配置自己的 API 密钥后，文本类 API 调用不消耗积分。<br>
+        支持所有 OpenAI 兼容格式的供应商（DeepSeek、智谱、硅基流动、OpenRouter 等），也支持第三方中转站。
+      </p>
+
+      <div class="form-group">
+        <label>供应商预设</label>
+        <select class="form-select" id="chatProvider">
+          <option value="">— 选择预设自动填充 —</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="zhipu">智谱 GLM</option>
+          <option value="silicon">硅基流动</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="openai">OpenAI</option>
+          <option value="moonshot">月之暗面 Kimi</option>
+          <option value="custom">自定义 / 第三方中转站</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>API Key</label>
+        <input class="form-input" id="chatKey" type="password" placeholder="sk-...">
+      </div>
+      <div class="form-group">
+        <label>Base URL</label>
+        <input class="form-input" id="chatUrl" placeholder="https://api.deepseek.com/v1">
+      </div>
+      <div class="form-group">
+        <label>模型名称</label>
+        <input class="form-input" id="chatModel" placeholder="deepseek-chat">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm" id="saveChatKey">保存文本 API</button>
+        <button class="btn btn-sm btn-outline" id="testChatKey">测试连接</button>
+        <button class="btn btn-sm btn-outline" id="removeChatKey" style="color:var(--dn);">清除</button>
+      </div>
+      <div id="chatMsg" style="margin-top:8px;font-size:13px;display:none;"></div>
+    </div>
+
+    <!-- 生图 API -->
+    <div class="card">
+      <h2>生图 API</h2>
+      <p style="font-size:14px;color:var(--txM);margin-bottom:16px;">
+        配置生图 API 后，支持「可生图」标签的游戏可以实时生成插画。<br>
+        支持硅基流动 FLUX、DALL-E、Stability AI 等 OpenAI 兼容格式。
+      </p>
+
+      <div class="form-group">
+        <label>供应商预设</label>
+        <select class="form-select" id="imageProvider">
+          <option value="">— 选择预设自动填充 —</option>
+          <option value="silicon-flux">硅基流动 FLUX</option>
+          <option value="openai-dalle">OpenAI DALL-E</option>
+          <option value="together">Together AI</option>
+          <option value="custom">自定义</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>API Key</label>
+        <input class="form-input" id="imageKey" type="password" placeholder="sk-...">
+      </div>
+      <div class="form-group">
+        <label>Base URL</label>
+        <input class="form-input" id="imageUrl" placeholder="https://api.siliconflow.cn/v1/images/generations">
+      </div>
+      <div class="form-group">
+        <label>模型名称</label>
+        <input class="form-input" id="imageModel" placeholder="black-forest-labs/FLUX.1-schnell">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm" id="saveImageKey">保存生图 API</button>
+        <button class="btn btn-sm btn-outline" id="removeImageKey" style="color:var(--dn);">清除</button>
+      </div>
+      <div id="imageMsg" style="margin-top:8px;font-size:13px;display:none;"></div>
+    </div>
+
+    <!-- 已保存的 API 密钥 -->
+    <div class="card">
+      <h2>已保存的密钥</h2>
+      <div id="savedKeysList" style="font-size:14px;color:var(--txM);">加载中...</div>
+    </div>
+
+    <!-- 平台可用供应商 -->
+    <div class="card">
+      <h2>平台可用供应商</h2>
+      <p style="font-size:14px;color:var(--txM);margin-bottom:12px;">不配置自己的密钥时，使用平台供应商消耗积分</p>
+      <div id="providersList" style="font-size:14px;color:var(--txM);">加载中...</div>
+    </div>
+  </div>
+
+  <script src="/public/js/app.js"></script>
+  <script>
+    // 供应商预设
+    const CHAT_PRESETS = {
+      deepseek:   { url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+      zhipu:      { url: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash' },
+      silicon:    { url: 'https://api.siliconflow.cn/v1', model: 'deepseek-ai/DeepSeek-V3' },
+      openrouter: { url: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat' },
+      openai:     { url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+      moonshot:   { url: 'https://api.moonshot.cn/v1', model: 'moonshot-v1-8k' },
+      custom:     { url: '', model: '' }
+    };
+
+    const IMAGE_PRESETS = {
+      'silicon-flux': { url: 'https://api.siliconflow.cn/v1/images/generations', model: 'black-forest-labs/FLUX.1-schnell' },
+      'openai-dalle': { url: 'https://api.openai.com/v1/images/generations', model: 'dall-e-3' },
+      'together':     { url: 'https://api.together.xyz/v1/images/generations', model: 'black-forest-labs/FLUX.1-schnell' },
+      'custom':       { url: '', model: '' }
+    };
+
+    // 供应商预设自动填充
+    document.getElementById('chatProvider').onchange = function() {
+      const preset = CHAT_PRESETS[this.value];
+      if (preset) {
+        document.getElementById('chatUrl').value = preset.url;
+        document.getElementById('chatModel').value = preset.model;
+      }
+    };
+
+    document.getElementById('imageProvider').onchange = function() {
+      const preset = IMAGE_PRESETS[this.value];
+      if (preset) {
+        document.getElementById('imageUrl').value = preset.url;
+        document.getElementById('imageModel').value = preset.model;
+      }
+    };
+
+    function showMsg(id, text, ok) {
+      const el = document.getElementById(id);
+      el.style.display = 'block';
+      el.style.color = ok ? 'var(--ok)' : 'var(--dn)';
+      el.textContent = text;
+      setTimeout(() => el.style.display = 'none', 4000);
+    }
+
+    async function loadSettings() {
+      const wallet = await initWallet();
+      if (!wallet) return;
+
+      document.getElementById('walletIdDisplay').textContent = wallet.id;
+      document.getElementById('creditsDisplay').textContent = wallet.credits;
+
+      // 导出钱包
+      document.getElementById('exportWallet').onclick = () => {
+        const data = JSON.stringify({ walletId: wallet.id });
+        const blob = new Blob([data], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `shishi-wallet-${wallet.id.slice(0,8)}.json`;
+        a.click();
+      };
+
+      // 导入钱包
+      document.getElementById('importWallet').onclick = () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json';
+        input.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            const data = JSON.parse(await file.text());
+            if (data.walletId) {
+              localStorage.setItem('shishi_wallet_id', data.walletId);
+              location.reload();
+            }
+          } catch { alert('无效的钱包文件'); }
+        };
+        input.click();
+      };
+
+      // 充值
+      document.getElementById('redeemBtn').onclick = async () => {
+        const keyCode = document.getElementById('rechargeKey').value.trim();
+        if (!keyCode) return;
+        try {
+          const res = await fetch('/api/wallet/redeem', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ walletId: wallet.id, keyCode })
+          });
+          const result = await res.json();
+          if (result.ok) {
+            showMsg('redeemMsg', `兑换成功！获得 ${result.credits} 积分`, true);
+            document.getElementById('rechargeKey').value = '';
+            const w = await fetch(`/api/wallet/${wallet.id}`).then(r => r.json());
+            document.getElementById('creditsDisplay').textContent = w.credits;
+          } else {
+            showMsg('redeemMsg', result.error || '兑换失败', false);
+          }
+        } catch { showMsg('redeemMsg', '网络错误', false); }
+      };
+
+      // 保存文本 API Key
+      document.getElementById('saveChatKey').onclick = async () => {
+        const apiKey = document.getElementById('chatKey').value.trim();
+        const baseUrl = document.getElementById('chatUrl').value.trim();
+        const model = document.getElementById('chatModel').value.trim();
+        if (!apiKey) return showMsg('chatMsg', '请填写 API Key', false);
+        try {
+          const res = await fetch(`/api/wallet/${wallet.id}/api-keys`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ providerType: 'chat', apiKey, baseUrl, model })
+          });
+          const result = await res.json();
+          showMsg('chatMsg', result.ok ? '保存成功' : (result.error || '保存失败'), result.ok);
+          if (result.ok) loadSavedKeys(wallet.id);
+        } catch { showMsg('chatMsg', '网络错误', false); }
+      };
+
+      // 测试文本 API
+      document.getElementById('testChatKey').onclick = async () => {
+        const apiKey = document.getElementById('chatKey').value.trim();
+        const baseUrl = document.getElementById('chatUrl').value.trim();
+        const model = document.getElementById('chatModel').value.trim();
+        if (!apiKey || !baseUrl) return showMsg('chatMsg', '请先填写 API Key 和 Base URL', false);
+        const btn = document.getElementById('testChatKey');
+        btn.disabled = true;
+        btn.textContent = '测试中...';
+        try {
+          const url = baseUrl.endsWith('/chat/completions') ? baseUrl : `${baseUrl}/chat/completions`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            body: JSON.stringify({ model: model || 'deepseek-chat', messages: [{ role: 'user', content: '请只回复两个字：成功' }], max_tokens: 10 })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const reply = data.choices?.[0]?.message?.content || '(无回复)';
+            showMsg('chatMsg', `连接成功：${reply.slice(0,20)}`, true);
+          } else {
+            showMsg('chatMsg', `连接失败：HTTP ${res.status}`, false);
+          }
+        } catch (e) {
+          showMsg('chatMsg', `连接失败：${e.message.slice(0,40)}`, false);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '测试连接';
+        }
+      };
+
+      // 清除文本 API
+      document.getElementById('removeChatKey').onclick = async () => {
+        try {
+          await fetch(`/api/wallet/${wallet.id}/api-keys/chat`, { method: 'DELETE' });
+          showMsg('chatMsg', '已清除', true);
+          document.getElementById('chatKey').value = '';
+          loadSavedKeys(wallet.id);
+        } catch { showMsg('chatMsg', '操作失败', false); }
+      };
+
+      // 保存生图 API Key
+      document.getElementById('saveImageKey').onclick = async () => {
+        const apiKey = document.getElementById('imageKey').value.trim();
+        const baseUrl = document.getElementById('imageUrl').value.trim();
+        const model = document.getElementById('imageModel').value.trim();
+        if (!apiKey) return showMsg('imageMsg', '请填写 API Key', false);
+        try {
+          const res = await fetch(`/api/wallet/${wallet.id}/api-keys`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ providerType: 'image', apiKey, baseUrl, model })
+          });
+          const result = await res.json();
+          showMsg('imageMsg', result.ok ? '保存成功' : (result.error || '保存失败'), result.ok);
+          if (result.ok) loadSavedKeys(wallet.id);
+        } catch { showMsg('imageMsg', '网络错误', false); }
+      };
+
+      // 清除生图 API
+      document.getElementById('removeImageKey').onclick = async () => {
+        try {
+          await fetch(`/api/wallet/${wallet.id}/api-keys/image`, { method: 'DELETE' });
+          showMsg('imageMsg', '已清除', true);
+          document.getElementById('imageKey').value = '';
+          loadSavedKeys(wallet.id);
+        } catch { showMsg('imageMsg', '操作失败', false); }
+      };
+
+      // 加载已保存的密钥
+      loadSavedKeys(wallet.id);
+      loadProviders();
+    }
+
+    async function loadSavedKeys(walletId) {
+      try {
+        const keys = await fetch(`/api/wallet/${walletId}/api-keys`).then(r => r.json());
+        const el = document.getElementById('savedKeysList');
+        if (!keys.length) {
+          el.innerHTML = '暂未配置任何自定义密钥';
+          return;
+        }
+        el.innerHTML = keys.map(k => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd);">
+            <div>
+              <strong>${k.provider_type === 'chat' ? '文本' : k.provider_type === 'image' ? '生图' : k.provider_type}</strong>
+              ${k.base_url ? `<span style="font-size:12px;color:var(--txD);margin-left:8px;">${k.base_url}</span>` : ''}
+              ${k.model ? `<span style="font-size:12px;color:var(--txD);margin-left:8px;">${k.model}</span>` : ''}
+            </div>
+            <span style="font-size:12px;color:var(--ok);">已配置</span>
+          </div>
+        `).join('');
+      } catch {
+        document.getElementById('savedKeysList').innerHTML = '加载失败';
+      }
+    }
+
+    async function loadProviders() {
+      try {
+        const providers = await fetch('/api/providers').then(r => r.json());
+        const el = document.getElementById('providersList');
+        if (!providers.length) {
+          el.innerHTML = '平台暂未配置供应商';
+          return;
+        }
+        el.innerHTML = `<table style="width:100%;font-size:13px;border-collapse:collapse;">
+          <tr style="border-bottom:1px solid var(--bd);"><th style="text-align:left;padding:6px;">名称</th><th>类型</th><th>模型</th><th>积分/次</th></tr>
+          ${providers.map(p => `<tr style="border-bottom:1px solid var(--bd);">
+            <td style="padding:6px;">${p.name}</td>
+            <td style="text-align:center;">${p.type === 'chat' ? '文本' : p.type === 'image' ? '生图' : p.type}</td>
+            <td style="text-align:center;">${p.model}</td>
+            <td style="text-align:center;">${p.cost_per_call}</td>
+          </tr>`).join('')}
+        </table>`;
+      } catch {
+        document.getElementById('providersList').innerHTML = '加载失败';
+      }
+    }
+
+    loadSettings();
+  </script>
+</body>
+</html>

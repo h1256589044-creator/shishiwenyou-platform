@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>游戏中 — 石室文游</title>
+  <link rel="stylesheet" href="/public/css/platform.css">
+</head>
+<body data-theme="day">
+  <div class="play-shell">
+    <!-- 顶部工具栏 -->
+    <div class="play-toolbar">
+      <a href="/" class="back-btn">←</a>
+      <span class="game-title" id="gameTitle">加载中...</span>
+      <button id="themeToggle">☀</button>
+      <button id="fullscreenBtn">⛶</button>
+    </div>
+
+    <!-- 游戏 iframe -->
+    <iframe id="gameFrame" class="play-iframe" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+  </div>
+
+  <!-- 浮窗系统 -->
+  <div class="overlay-container" id="overlayContainer">
+    <!-- API 选择面板 -->
+    <div class="overlay-panel" id="apiPanel">
+      <h3>API 设置</h3>
+      <div style="margin-bottom:12px;">
+        <span style="font-size:13px;color:var(--txM);">当前模型</span>
+        <div id="currentModel" style="font-size:16px;font-weight:700;color:var(--txB);">—</div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <span style="font-size:13px;color:var(--txM);">剩余积分</span>
+        <div id="overlayCredits" style="font-size:24px;font-weight:900;color:var(--ac);font-family:monospace;">—</div>
+      </div>
+      <div class="form-group">
+        <label>切换模型</label>
+        <select class="form-select" id="modelSelect">
+          <option value="">加载中...</option>
+        </select>
+      </div>
+      <a href="/settings" class="btn btn-sm btn-outline" style="width:100%;justify-content:center;">管理 API 密钥</a>
+    </div>
+
+    <!-- Bug 提交面板 -->
+    <div class="overlay-panel" id="bugPanel">
+      <h3>提交 Bug</h3>
+      <div class="form-group">
+        <label>游戏</label>
+        <input class="form-input" id="bugGame" readonly>
+      </div>
+      <div class="form-group">
+        <label>Bug 类型</label>
+        <select class="form-select" id="bugType">
+          <option value="crash">崩溃/卡死</option>
+          <option value="display">显示异常</option>
+          <option value="text">文本错误</option>
+          <option value="ai_quality">AI 回复质量差</option>
+          <option value="other">其他</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>描述</label>
+        <textarea class="form-textarea" id="bugDesc" placeholder="请描述你遇到的问题..."></textarea>
+      </div>
+      <button class="btn btn-sm" id="submitBug" style="width:100%;justify-content:center;">提交</button>
+      <div id="bugMsg" style="margin-top:8px;font-size:13px;color:var(--ok);display:none;">提交成功！</div>
+    </div>
+
+    <!-- 浮窗按钮 -->
+    <button class="overlay-btn" id="apiBtnToggle" title="API 设置">⚙</button>
+    <button class="overlay-btn" id="bugBtnToggle" title="报告 Bug">🐛</button>
+  </div>
+
+  <div class="watermark">峨岷山上石</div>
+
+  <script src="/public/js/app.js"></script>
+  <script src="/public/js/overlay.js"></script>
+  <script>
+    const slug = window.location.pathname.split('/play/')[1];
+
+    // 加载游戏信息
+    async function loadGame() {
+      try {
+        const res = await fetch(`/api/games/${slug}`);
+        if (!res.ok) { document.getElementById('gameTitle').textContent = '游戏未找到'; return; }
+        const game = await res.json();
+        document.getElementById('gameTitle').textContent = game.title;
+        document.title = `${game.title} — 石室文游`;
+        document.getElementById('bugGame').value = game.title;
+
+        // 加载游戏到 iframe（通过注入 bridge.js 的路径）
+        document.getElementById('gameFrame').src = `/game-content/${slug}/index.html`;
+      } catch (e) {
+        document.getElementById('gameTitle').textContent = '加载失败';
+      }
+    }
+
+    // 全屏
+    document.getElementById('fullscreenBtn').onclick = () => {
+      const frame = document.getElementById('gameFrame');
+      if (frame.requestFullscreen) frame.requestFullscreen();
+      else if (frame.webkitRequestFullscreen) frame.webkitRequestFullscreen();
+    };
+
+    loadGame();
+    initWallet();
+    initOverlay(slug);
+  </script>
+</body>
+</html>

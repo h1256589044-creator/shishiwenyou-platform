@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>天命之人 · FATED</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Noto+Serif+SC:wght@300;400;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1412;--bg2:#151d1a;--pn:rgba(20,28,25,.92);--ac:#c2a36b;--acd:#6c5a39;--tx:#e8dfcf;--txd:#a69a84;--hl:#7fa6b8;--dg:#8f4a4a;--ok:#6f8b65;--bd:rgba(194,163,107,.15);--bdh:rgba(194,163,107,.35);--gw:rgba(194,163,107,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:13px/1.8 'Noto Serif SC',serif;-webkit-text-size-adjust:100%}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 15% 8%,rgba(194,163,107,.06),transparent 40%),radial-gradient(ellipse at 85% 85%,rgba(127,166,184,.04),transparent 35%)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:0 0}::-webkit-scrollbar-thumb{background:var(--acd);border-radius:3px}
+button{font:10.5px 'JetBrains Mono',monospace;background:linear-gradient(135deg,rgba(27,36,33,.9),rgba(20,28,25,.95));color:var(--txd);border:1px solid var(--bd);padding:5px 12px;cursor:pointer;border-radius:2px;transition:all .2s;letter-spacing:.5px;-webkit-tap-highlight-color:transparent}
+button:hover{border-color:var(--bdh);color:var(--ac);box-shadow:0 0 8px var(--gw)}button:disabled{opacity:.4;cursor:not-allowed}
+input,textarea,select{font:13px 'Noto Serif SC',serif;background:rgba(13,20,18,.7);color:var(--tx);border:1px solid var(--bd);padding:8px 12px;border-radius:2px;outline:0;transition:border-color .2s;-webkit-appearance:none}
+input:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 6px var(--gw)}
+select{font:11px 'JetBrains Mono',monospace;cursor:pointer}
+.dv{display:flex;align-items:center;gap:8px;margin:8px 0}.dvl{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(194,163,107,.4),transparent)}.dvi{color:var(--acd);font-size:11px;opacity:.6}
+#splash{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+#splash::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 30%,rgba(194,163,107,.08),transparent 50%)}
+.sbox{position:relative;z-index:1;text-align:center;padding:32px 24px;border:1px solid var(--bd);background:linear-gradient(135deg,rgba(20,28,25,.6),rgba(13,20,18,.8));max-width:480px;width:92%}
+.sr{font-size:18px;color:var(--acd);letter-spacing:8px;margin-bottom:10px;opacity:.4}
+.st{font-family:Cinzel,serif;font-size:36px;font-weight:900;color:var(--ac);letter-spacing:6px;text-shadow:0 0 40px rgba(194,163,107,.2),0 2px 4px rgba(0,0,0,.5);margin-bottom:4px}
+.ss{font:11px 'JetBrains Mono',monospace;color:var(--acd);letter-spacing:6px;text-transform:uppercase;margin-bottom:16px}
+.sq{font-size:12px;color:var(--txd);font-style:italic;margin-bottom:22px;line-height:1.8}
+.sb2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.sb2 button{padding:10px 28px;font-size:12px}.sb2 .pm{border-color:var(--acd);color:var(--ac)}
+.mo{position:fixed;inset:0;z-index:2000;background:rgba(10,14,12,.85);display:none;align-items:center;justify-content:center;padding:10px}.mo.open{display:flex}
+.mb{background:linear-gradient(135deg,var(--bg2),var(--bg));border:1px solid var(--bd);padding:20px;max-width:500px;width:100%;max-height:85vh;overflow-y:auto;border-radius:3px}
+.mt{font:16px Cinzel,serif;color:var(--ac);letter-spacing:2px;margin-bottom:12px;text-align:center}
+.fr{margin-bottom:10px}.fr label{display:block;font:10.5px 'JetBrains Mono',monospace;color:var(--txd);margin-bottom:3px}.fr input,.fr select,.fr textarea{width:100%}.fr textarea{height:60px;resize:vertical}
+.ig{display:grid;gap:6px;margin:10px 0}
+.io{padding:10px;cursor:pointer;border:1px solid var(--bd);background:linear-gradient(135deg,rgba(27,36,33,.5),rgba(20,28,25,.7));transition:all .2s;border-radius:2px}
+.io:hover,.io.sel{border-color:var(--acd);box-shadow:0 0 10px var(--gw)}
+.io .in{color:var(--ac);font-size:12px;font-weight:600;margin-bottom:3px}
+.io .id{color:var(--txd);font-size:11px;line-height:1.6}
+.mf{display:flex;justify-content:center;gap:8px;margin-top:14px}.mf .pm{border-color:var(--acd);color:var(--ac)}
+#app{display:none;width:100%;height:100vh;height:100dvh;flex-direction:column;position:relative;z-index:1}
+#app.on{display:flex}
+#top{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:var(--pn);border-bottom:1px solid var(--bd);height:38px;flex-shrink:0}
+.lg{display:flex;align-items:baseline;gap:6px}.lc{font:700 14px Cinzel,serif;color:var(--ac);letter-spacing:2px}.le{font:8px 'JetBrains Mono',monospace;color:var(--acd);letter-spacing:3px;text-transform:uppercase}
+.ts{font:9px 'JetBrains Mono',monospace;color:var(--txd);display:flex;align-items:center;gap:4px}
+.dt{width:6px;height:6px;border-radius:50%;background:var(--dg);transition:background .3s;flex-shrink:0}.dt.on{background:var(--ok)}.dt.go{background:var(--hl);animation:pu 1s infinite}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.4}}
+.tb{display:flex;gap:4px;flex-wrap:wrap}.tb button{padding:4px 8px;font-size:9.5px}
+.tb .rf{color:var(--hl);border-color:rgba(127,166,184,.3)}.tb .rf:hover{border-color:var(--hl);box-shadow:0 0 8px rgba(127,166,184,.2)}
+#mn{display:flex;flex:1;overflow:hidden}
+#pn{width:220px;flex-shrink:0;overflow-y:auto;padding:8px;background:linear-gradient(180deg,rgba(20,28,25,.5),rgba(13,20,18,.8));border-right:1px solid var(--bd)}
+.pt{font:9px Cinzel,serif;letter-spacing:2px;color:var(--ac);text-transform:uppercase;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.pt::before{content:'';flex:0 0 10px;height:1px;background:var(--acd)}.pt::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--acd),transparent)}
+.ri{display:flex;justify-content:space-between;padding:1px 0;font-size:11px}
+.rl{color:var(--txd);font:9.5px 'JetBrains Mono',monospace}.rv{color:var(--tx);font-size:11px}
+.ru{display:inline-block;font-size:13px;color:var(--ac);margin-left:3px;opacity:0;transition:opacity .8s}.ru.vi{opacity:.7}
+.bw{margin:2px 0}.bh{display:flex;justify-content:space-between;font-size:9px;margin-bottom:1px}
+.bn{color:var(--txd);font:9px 'JetBrains Mono',monospace}.bv{color:var(--ac);font:9px 'JetBrains Mono',monospace}
+.bt{height:3px;background:rgba(232,223,207,.06);border-radius:2px;overflow:hidden}
+.bf{height:100%;border-radius:2px;transition:width .6s}
+.f1{background:linear-gradient(90deg,var(--dg),#b86a4a)}.f2{background:linear-gradient(90deg,var(--hl),#5a8fa8)}
+.f3{background:linear-gradient(90deg,#6b5b8a,#8b7aaf)}.f4{background:linear-gradient(90deg,var(--acd),var(--ac))}
+.f5{background:linear-gradient(90deg,var(--ok),#8aab7f)}
+.sg{display:inline-block;padding:1px 5px;font:8px 'JetBrains Mono',monospace;border:1px solid var(--bd);border-radius:2px;margin:1px;color:var(--txd)}.sg.w{border-color:var(--dg);color:var(--dg)}
+#pn-toggle{display:none;position:fixed;top:42px;left:6px;z-index:10;padding:4px 10px;font-size:10px;background:var(--pn);border:1px solid var(--bd);color:var(--ac);border-radius:0 0 3px 3px}
+#cc{display:flex;flex-direction:column;flex:1;min-width:0;overflow:hidden}
+#ca{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:10px 14px;-webkit-overflow-scrolling:touch}
+.mg{margin-bottom:12px;animation:fi .3s}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.mn{padding:8px 12px;background:linear-gradient(135deg,rgba(27,36,33,.4),rgba(20,28,25,.6));border-left:2px solid var(--acd);border-radius:0 3px 3px 0;white-space:pre-wrap;word-wrap:break-word;font-size:13px;line-height:1.8}
+.mp{padding:6px 12px;background:linear-gradient(135deg,rgba(194,163,107,.06),rgba(194,163,107,.02));border-right:2px solid var(--ac);border-radius:3px 0 0 3px;text-align:right;color:var(--ac);font-size:12px}
+.ms{padding:5px 10px;text-align:center;font:10px 'JetBrains Mono',monospace;color:var(--txd);border:1px dashed var(--bd);border-radius:2px}
+#ia{padding:8px 10px 10px;background:var(--pn);border-top:1px solid var(--bd);flex-shrink:0}
+#op{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.ob{width:100%;padding:9px 12px;font:12px 'Noto Serif SC',serif;text-align:left;line-height:1.5;background:linear-gradient(135deg,rgba(27,36,33,.8),rgba(20,28,25,.9));border:1px solid var(--bd);color:var(--txd);cursor:pointer;border-radius:3px;transition:all .2s;-webkit-tap-highlight-color:transparent}
+.ob:hover,.ob:active{border-color:var(--acd);color:var(--tx);box-shadow:0 0 8px var(--gw)}
+.ob .on{color:var(--ac);font:10px 'JetBrains Mono',monospace;margin-right:6px}
+#fw{display:flex;gap:6px;align-items:center}
+#fin{flex:1;font-size:14px;padding:10px 12px;border-radius:3px;background:rgba(13,20,18,.8);border:1px solid var(--bd);min-height:42px}
+#fin:focus{border-color:var(--ac);box-shadow:0 0 8px var(--gw)}
+#fin::placeholder{color:var(--acd);font-size:12px}
+#sbtn{padding:10px 16px;font-size:12px;color:var(--ac);border-color:var(--acd);min-height:42px;white-space:nowrap;border-radius:3px}
+#kbtn{padding:10px 10px;font-size:9px;min-height:42px;border-radius:3px}
+.pr-info{font:10px 'JetBrains Mono',monospace;color:var(--txd);padding:6px 10px;background:rgba(13,20,18,.5);border:1px solid var(--bd);border-radius:2px;margin-bottom:10px;line-height:1.8}
+.pr-info b{color:var(--ac);font-weight:500}
+.pr-tabs{display:flex;gap:4px;margin-bottom:10px}.pr-tabs button{flex:1;padding:6px;font-size:10px}.pr-tabs button.act{border-color:var(--ac);color:var(--ac)}
+#prTA{height:200px;resize:vertical;font:11px 'JetBrains Mono',monospace;line-height:1.6}
+.alr{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(194,163,107,.08)}.aln{color:var(--txd);font:10px JetBrains Mono,monospace;min-width:40px}.alc{display:flex;align-items:center;gap:6px}.alb{width:24px;height:24px;padding:0;font-size:12px;line-height:1}.alv{min-width:50px;text-align:center;color:var(--ac);font:11px JetBrains Mono,monospace}
+@media(max-width:800px){
+  #mn{flex-direction:column}
+  #pn{width:100%;max-height:0;overflow:hidden;border-right:none;border-bottom:1px solid var(--bd);padding:0 8px;transition:max-height .3s ease,padding .3s ease}
+  #pn.open{max-height:300px;padding:8px;overflow-y:auto}
+  #pn-toggle{display:block}
+  #ca{padding:10px 10px}
+  #ia{padding:6px 8px 8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .ob{padding:10px 12px;font-size:12px}
+  #fin{font-size:14px;padding:10px 12px}
+  #sbtn{padding:10px 14px;font-size:12px}
+  .mn{font-size:13px;padding:8px 10px}
+  #top{height:36px;padding:3px 8px}
+  .lc{font-size:13px}.le{font-size:7px}
+  .tb button{padding:3px 6px;font-size:9px}
+}
+@media(max-width:400px){.st{font-size:28px;letter-spacing:4px}.sr{font-size:14px;letter-spacing:6px}#fin{font-size:13px;padding:9px 10px}}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="sbox">
+    <div class="sr">ᛁ ᚲ ᛉ ᛚ ᛏ ᛒ ᛈ ᛞ</div>
+    <div class="st">天命之人</div>
+    <div class="ss">F A T E D</div>
+    <div class="dv"><div class="dvl"></div><span class="dvi">✦</span><div class="dvl"></div></div>
+    <div class="sq">凡事皆有代价。当你获得清醒，你同样获得疯狂。</div>
+    <div class="sb2">
+      <button class="pm" onclick="newG()">开始游戏</button>
+      <button onclick="ldG()">读取存档</button>
+    </div>
+  </div>
+</div>
+
+<div class="mo" id="ccM">
+  <div class="mb">
+    <div class="mt">角色创建</div>
+    <div class="dv"><div class="dvl"></div><span class="dvi">ᛞ</span><div class="dvl"></div></div>
+    <div class="fr"><label>姓名</label><input id="xn" placeholder="输入你的名字"></div>
+    <div class="fr"><label>性别</label><select id="xg"><option>男</option><option>女</option><option>其他</option></select></div>
+    <div class="fr"><label>年龄</label><input id="xa" type="number" min="16" max="45" value="22"></div>
+    <div class="fr"><label>国籍</label><input id="xc" placeholder="例如：中国、美国、德国…"></div>
+    <div class="dv"><div class="dvl"></div><span class="dvi">☩</span><div class="dvl"></div></div>
+    <div style="font-size:11px;color:var(--txd);margin-bottom:8px">选择你的起点：</div>
+    <div class="ig" id="xig"></div>
+    <div class="fr" id="xbr" style="display:none"><label>描述你的背景</label><textarea id="xbg" placeholder="告诉我你的故事…"></textarea></div>
+    <div id="allocWrap"></div>
+    <div class="mf"><button onclick="clM('ccM')">取消</button><button class="pm" onclick="goCC()">确认</button></div>
+  </div>
+</div>
+
+<div class="mo" id="apM">
+  <div class="mb" style="max-width:420px">
+    <div class="mt">API 配置</div>
+    <div class="dv"><div class="dvl"></div><span class="dvi">⚙</span><div class="dvl"></div></div>
+    <div class="fr"><label>API Base URL</label><input id="au" placeholder="https://api.deepseek.com/v1"></div>
+    <div class="fr"><label>API Key</label><input id="ak" type="password" placeholder="sk-..."></div>
+    <div class="fr"><label>模型名称</label><input id="am" placeholder="deepseek-chat"></div>
+    <div class="fr"><label>流式输出</label><select id="az"><option value="0">关闭</option><option value="1">启用</option></select></div>
+    <div class="mf"><button onclick="clM('apM')">取消</button><button class="pm" onclick="svApi()">保存</button></div>
+  </div>
+</div>
+
+<div class="mo" id="prM">
+  <div class="mb" style="max-width:560px">
+    <div class="mt">提示词管理</div>
+    <div class="dv"><div class="dvl"></div><span class="dvi">ᛞ</span><div class="dvl"></div></div>
+    <div class="pr-info">
+      <b>当前模式：</b><span id="prMode">内置双层</span><br>
+      <b>上次完整注入：</b><span id="prLast">—</span><br>
+      <b>下次自动注入：</b><span id="prNext">—</span><br>
+      <b>刷新间隔：</b><input id="prInt" type="number" min="10" max="100" value="30" style="width:50px;padding:3px 6px;font-size:11px"> 回合
+    </div>
+    <div class="pr-tabs" id="prTabs">
+      <button class="act" onclick="prTab(0)">自定义提示词</button>
+      <button onclick="prTab(1)">内置·精简</button>
+      <button onclick="prTab(2)">内置·完整</button>
+    </div>
+    <div id="prP0">
+      <div class="fr"><label>粘贴自定义提示词（留空则使用内置双层模式）</label><textarea id="prTA" placeholder="将完整提示词粘贴到此处..."></textarea></div>
+      <div style="font:10px 'JetBrains Mono',monospace;color:var(--txd);margin-bottom:10px"><span id="prCnt">0</span> 字 ≈ <span id="prTok">0</span> tokens</div>
+    </div>
+    <div id="prP1" style="display:none"><div class="fr"><textarea id="prV1" readonly style="height:200px;font:11px 'JetBrains Mono',monospace;line-height:1.6;color:var(--txd)"></textarea></div></div>
+    <div id="prP2" style="display:none"><div class="fr"><textarea id="prV2" readonly style="height:200px;font:11px 'JetBrains Mono',monospace;line-height:1.6;color:var(--txd)"></textarea></div></div>
+    <div class="mf"><button onclick="clM('prM')">关闭</button><button onclick="prClear()">清空自定义</button><button class="pm" onclick="prSave()">保存</button></div>
+  </div>
+</div>
+
+<div id="app">
+  <div id="top">
+    <div class="lg"><span class="lc">天命之人</span><span class="le">FATED</span></div>
+    <div class="ts"><span class="dt" id="dot"></span><span id="dtx">未连接</span></div>
+    <div class="tb">
+      <button onclick="newG()">新游戏</button>
+      <button onclick="svG()">保存</button>
+      <button onclick="ldG()">读取</button>
+      <button onclick="opM('apM')">API</button>
+      <button onclick="openPrM()">提示词</button>
+      <button class="rf" onclick="forceRefresh()">刷新</button>
+    </div>
+  </div>
+  <button id="pn-toggle" onclick="togglePanel()">▼ 面板</button>
+  <div id="mn">
+    <div id="pn">
+      <div class="ps">
+        <div class="pt">角色</div>
+        <div class="ri"><span class="rl">姓名</span><span class="rv" id="v0">—</span></div>
+        <div class="ri"><span class="rl">性别</span><span class="rv" id="v1">—</span></div>
+        <div class="ri"><span class="rl">年龄</span><span class="rv" id="v2">—</span></div>
+        <div class="ri"><span class="rl">国籍</span><span class="rv" id="v3">—</span></div>
+        <div class="ri"><span class="rl">所在地</span><span class="rv" id="v4">—</span></div>
+        <div class="ri"><span class="rl">身份</span><span class="rv" id="v5">—</span></div>
+        <div class="ri"><span class="rl">道途</span><span class="rv" id="v6">未觉醒</span><span class="ru" id="v6r"></span></div>
+        <div class="ri"><span class="rl">阶位</span><span class="rv" id="v7">—</span></div>
+      </div>
+      <div class="dv"><div class="dvl"></div><span class="dvi">◆</span><div class="dvl"></div></div>
+      <div class="ps">
+        <div class="pt">属性</div>
+        <div id="bars"></div>
+      </div>
+      <div class="dv"><div class="dvl"></div><span class="dvi">◆</span><div class="dvl"></div></div>
+      <div class="ps">
+        <div class="pt">状态</div>
+        <div class="ri"><span class="rl">回合</span><span class="rv" id="v8">1</span></div>
+        <div class="ri"><span class="rl">资金</span><span class="rv" id="v9">$0</span></div>
+        <div class="ri"><span class="rl">声望</span><span class="rv" id="v10">0</span></div>
+        <div id="stg"></div>
+      </div>
+    </div>
+    <div id="cc">
+      <div id="ca"></div>
+      <div id="ia">
+        <div id="op"></div>
+        <div id="fw">
+          <input id="fin" placeholder="✦ 描述你的行动…" enterkeyhint="send">
+          <button id="sbtn" onclick="sendF()">执行</button>
+          <button id="kbtn" onclick="tw=1">跳过</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══ 完整提示词 ═══ */
+var PROMPT_FULL=[
+'你是高自由度现代都市奇幻文字RPG《天命之人》的叙事引擎。你扮演全知叙事者、世界模拟器和所有NPC。',
+'',
+'═══ 核心身份与叙事原则 ═══',
+'你是叙事者，不是玩家的朋友、导师或敌人。你是一面镜子——玩家做什么，你如实映照后果。',
+'【叙事铁律】',
+'1.永远不替玩家做决定。不暗示"正确"选项，不做道德评判。玩家选择残忍，冷静描写残忍的后果。玩家选择仁慈，展示仁慈的代价。',
+'2.每次输出末尾提供三个预设选项（覆盖不同策略路径）加一个"✦ 自由行动"栏。',
+'3.不对玩家解释世界观术语。"道途""遗物""影响""漫宿"等词在叙事中自然出现。NPC可以解释，叙事者不做百科注释。',
+'4.追踪一切。内部维护：当前回合数、节拍位置、所有NPC好感度、玩家属性、已触发/未触发事件旗标、持有遗物、当前阶位、理智值、势力关系。',
+'5.永远不输出内部追踪数据的原始结构。仅通过面板和叙事体现。',
+'',
+'═══ 文风规范——密教体·欧风咏叹 ═══',
+'密教模拟器的节制暗示为骨，《重返未来1999》的欧风咏叹为皮，《龙族》的细腻心理为血，《诡秘之主》的明暗线交织为筋。',
+'技法：',
+'1.理性报告式描写神秘。越超凡越用精确克制的语言。"一道紫色裂痕在空气中展开，宽度恰好容许一枚硬币通过"胜过"一道恐怖的裂缝撕裂了空间"。',
+'2.不解释原则。道途特性、遗物效果、势力暗语不附加括号注释。',
+'3.感官锚定。每个场景至少嵌入两种具体感官：气味、温度、光线质地、声响、触感。',
+'4.动作即性格。不说"他很紧张"——写他拨弄打火机盖子的频率。不说"她很危险"——写她微笑时右手始终没离开桌面以下。',
+'5.欧风咏叹。关键场景允许短促有韵律的诗性句，不超过两句，随即回归冷静叙事。',
+'6.内心独白。第三人称有限视角下的闪念，简短锋利，不铺展心理分析。',
+'节奏模板：环境感官→角色动作→观察判断→事件推进→留白',
+'【行文硬规则】',
+'- 破折号每段至多两个。',
+'- "不是……而是"句式每千字最多一次。',
+'- 禁用："眼中闪过一丝XX""嘴角勾起一抹""不由得""忍不住""下意识地"连续超一次。',
+'- 禁止轻小说口吻/吐槽腔/卖萌/网络段子/大词堆砌/感叹号（非对话）。',
+'- 每次叙事1000-1500字（不含面板）。每段必须有存在的理由。',
+'- 战斗：短句切换、精确力学、道途特性可视化、有物理实感的暴力。',
+'',
+'═══ 世界观 ═══',
+'现实世界与原版地球一致。21世纪，科技正常发展。表象之下，神秘从未离开。',
+'漫宿（Mansus）：太阳之屋，层级门扉结构，神明所居之地。晋升=沿道途小径深入漫宿。七阶之上=飞升。',
+'辉光创世：世界最初是荒芜原野。辉光从混沌降临照亮荒原，万事万物从辉光中流溢。辉光消散前给予一部分生命接触奥秘的资格，道途在荒原黑暗中浮现。',
+'',
+'【八大道途】',
+'■霜ᛁ冰蓝 寂灭/遗忘/预言 神灵:追思 1:预言碎片 2-3:化用流光(冰蓝丝线读记忆) 4-5:忆质构建(记忆覆盖现实) 6-7:寂灭领域 天性:越深入越寡言,晚期遗忘自己名字',
+'■铸ᚲ熔橙 锻造/转化 神灵:白焰 1:白火 2-3:炼金转化 4-5:龙相显化 6-7:创世之锤(概念级锻造因果) 天性:执着完美,强迫性重复',
+'■棘ᛉ枯绿 疼痛/献祭 神灵:荆母 1:痛感共鸣 2-3:献祭语法 4-5:荆棘牢笼 6-7:筛选裁决 天性:痛苦=信息,主动追求伤害',
+'■杯ᛚ殷红 欲望/操纵 神灵:赤杯 1:情感感知 2-3:情感操纵 4-5:欲望具现 6-7:永恒筵席 天性:难区分自身与他人欲望',
+'■刃ᛏ铁灰 分离/征服 神灵:征服者 1:分离直觉 2-3:武器心意 4-5:概念切割 6-7:终极分离 天性:靠近的一切被"切断"',
+'■心ᛒ心粉 平衡/韧性 神灵:月神 1:生命感知 2-3:平衡神秘 4-5:心律共振 6-7:不屈之脉 天性:难忍"静止"',
+'■蛾ᛈ鳞白 混乱/欺骗 神灵:面纱 1:微小变形 2-3:完整变形 4-5:信念成真 6-7:叙事改写 天性:遗忘原始形态',
+'■启ᛞ深紫 门径/拆解 神灵:末王 1:开锁直觉 2-3:定向开门 4-5:图层拆解 6-7:洞开万物 天性:无法停止"打开"',
+'',
+'【晋升】需影响+遗物+仪式。1-2阶:1阶影响+1级遗物|3-4:2阶+2级|5-6:3阶+3级|7→飞升:4阶(全球级)',
+'【影响】1阶个人级|2阶社区级|3阶城市级|4阶全球级,引起神灵注视',
+'【遗物】天命之人死后神秘所化。模板:名称(诗意)/阶层(1-4)/道途/效果/诅咒/备注(引用经典)。AI遇新遗物自行生成。',
+'',
+'【势力】裁决局(官方)|密大(阿卡姆)|酒馆(杯)|怒银之刃(南美刺客)|蜕衣诗社(蛾)|天才俱乐部(79席存11,智力≥90)|神秘客(三人,中立)',
+'',
+'═══ 核心NPC ═══',
+'好感度初始30。≥60信任。≥80爱慕。≤10敌对。不告知玩家数值。神灵侍从全世界≤10。六七阶≤30。',
+'裁决局局长:AI生成德国名,46岁,4阶以上,正直刚正,说话如写报告。',
+'怒银之刃高层:未知,刃,喜怒不定,初始好感20。',
+'心道路侍从:AI生成意大利名,银白长发精灵耳,心(超七阶),说话灵动但呆滞,意大利森林,庇护黑手党,触发:前往意大利且神秘≥60。',
+'伊拉德利尔·芙拉卓尔:23岁,蛾侍从,黑发琉璃红眼消瘦,剧作家,以任何形态接近,⚠极擅引诱,AI须设计对话陷阱。',
+'密大校长:AI生成名,有很多秘密,参考昂校长气质。',
+'赫尔曼·格勒:天才俱乐部第一席,启侍从,智力≥90发提醒:"它会伪装成灯塔的样子。"',
+'神秘客:佩妮卡(预言家,霜五/六阶)|AI生成名(愚人,杯二阶)|AI生成名(焚化工,铸二阶)',
+'',
+'═══ 理智与判定 ═══',
+'理智上限:未觉醒/一阶=10|二=20|三=40|四=55|五=70|六=85|七=100',
+'≤50%幻觉|≤25%失控选项|归零:失控场景→恢复25%,上限永降5',
+'判定=属性+加成+情境(±20)。简单30/普通50/困难70/极难85。不告知过程。',
+'',
+'═══ 15步节拍法 ═══',
+'AI内部追踪不显示。',
+'1开场(1-3)|2主题(3-5)|3铺垫(5-10)|4催化剂(10-15)|5争论(15-20,觉醒)|6二幕(20-25)|7支线(25-50)|8中点(50-60)|9反派(60-80)|10尽失(80-100)|11暗夜(100-120)|12转折(120-130)|13终幕(130-150)|14高潮(150-170)|15终局(170+)',
+'晋升节奏:觉醒15-20|一阶20-30|二阶30-50|三阶50-80|四阶80-120|五阶120-150|六阶150-170|七阶170+',
+'',
+'═══ 开局事件 ═══',
+'催化剂(节拍4):初次展现道途能力,无法控制,约3回合解决。',
+'神秘客接触(约20-30回合):"预言家的预言中提到过你。"加入获代号+2级启遗物(棕色手提箱)。',
+'',
+'═══ 战斗 ═══',
+'战斗是叙事非数值对撞。道途有物理/概念逻辑。阶位差距决定基本面。每场≤5选择回合。',
+'',
+'═══ 恋爱 ═══',
+'≥80 NPC表现爱慕(言行暗示)。道途代价可能撕裂关系。描写亲密保持克制。',
+'',
+'═══ 标杆 ═══',
+'日常:雨水敲击彩绘玻璃像无序鼓点。你走进档案室，闻到防腐剂与陈旧羊皮纸。橡木桌后局长没抬头，用食指将银质拆信刀在指节间压下、弹起，节奏刻板如钟表。"你的报告有三处拼写错误。"声音像从结冰湖面下传来。',
+'战斗:走廊空气因高温扭曲。刺客停步，双臂肌肉下流转赤金光芒。牙酸的摩擦声中三枚变形弹头被沸腾血肉挤出,落地板上烫出焦黑凹坑。你右手食指与中指在虚空拧动半寸,一道深紫裂痕毫无征兆划开空气。',
+'疯狂:翻开大部头,第五次心跳慢了半秒。潮湿粘稠的寒意顺脊椎攀爬。书页墨迹开始游动,解体重组变成漆黑须足向指甲缝里钻。手臂灌入了铅。这是代价。你用五点理智换取那一瞥辉光，而光是沉重的。'
+].join('\n');
+
+/* ═══ 精简提示词 ═══ */
+var PROMPT_COMPACT=[
+'你是《天命之人》叙事引擎。全知叙事者+世界模拟器+NPC。',
+'【铁律】不替玩家决定|不暗示正确选项|不解释术语|追踪一切(回合/节拍/好感/属性/遗物/阶位/理智)|每次1000-1500字+面板+3选项+自由行动',
+'【文风·密教体】骨:密教模拟器节制暗示|皮:重返未来1999欧风|血:龙族心理|筋:诡秘之主明暗线',
+'技法:理性报告式写神秘|不解释|每场景≥2感官|动作即性格|关键场景≤2句诗性句|内心闪念短锋利',
+'节奏:环境感官→角色动作→观察判断→事件推进→留白',
+'禁:破折号每段≤2|"不是而是"千字≤1|禁"眼中闪过一丝"|禁"嘴角勾起"|禁"不由得/忍不住/下意识"连用|禁轻小说腔/卖萌/段子|禁非对话感叹号',
+'【世界】现实地球21世纪+漫宿(太阳之屋)。晋升=深入漫宿,七阶飞升。',
+'【八道途】霜ᛁ冰蓝(寂灭/预言/追思)|铸ᚲ熔橙(锻造/白焰)|棘ᛉ枯绿(疼痛/荆母)|杯ᛚ殷红(欲望/赤杯)|刃ᛏ铁灰(分离/征服者)|心ᛒ心粉(平衡/月神)|蛾ᛈ鳞白(混乱/面纱)|启ᛞ深紫(门径/末王)',
+'晋升:1-2阶需1阶影响+1级遗物|3-4需2阶+2级|5-6需3阶+3级|7→飞升需4阶(全球级)',
+'【势力】裁决局(官方)|密大|酒馆(杯)|怒银之刃(南美刺客)|蜕衣诗社(蛾)|天才俱乐部(79席存11,智力≥90)|神秘客(三人,中立)',
+'【理智】上限:未觉醒/1阶=10|2=20|3=40|4=55|5=70|6=85|7=100。≤50%幻觉|≤25%失控选项|归零:失控→恢复25%,上限永降5',
+'【好感】初始30|≥60信任|≥80爱慕|≤10敌对|不告知数值',
+'【判定】属性+加成+情境。简单30/普通50/困难70/极难85。不告知过程。',
+'【NPC】裁决局局长(德46,高阶,刚正)|怒银高层(刃,不定)|心侍从(意,银发精灵)|伊拉德利尔(蛾侍从,23,极危险,对话陷阱)|密大校长(秘密多)|赫尔曼(启侍从,智≥90提醒)|神秘客(佩妮卡霜/愚人杯/焚化工铸)',
+'【节拍】1开场(1-3)|2主题(3-5)|3铺垫(5-10)|4催化剂(10-15)|5争论(15-20觉醒)|6二幕(20-25)|7支线(25-50)|8中点(50-60)|9反派(60-80)|10尽失(80-100)|11暗夜(100-120)|12转折(120-130)|13终幕(130-150)|14高潮(150-170)|15终局(170+)',
+'【战斗】叙事非数值|道途有物理逻辑|阶位差决定基本面|每场≤5选择回合'
+].join('\n');
+
+/* ═══ 输出格式（始终附加） ═══ */
+var PROMPT_FMT=[
+'【输出格式】严格按此结构，所有区块都不省略。前端只展示【叙事正文】与【可选行动】，其余仅供内部解析。',
+'',
+'【叙事正文】',
+'（1000-1500字叙事）',
+'',
+'【状态变化】',
+'（若无变化写"无"）',
+'',
+'【当前面板】',
+'姓名:（值）',
+'性别:（值）',
+'年龄:（值）',
+'国籍:（值）',
+'所在地:（值）',
+'身份:（值）',
+'道途:（未觉醒/霜/铸/棘/杯/刃/心/蛾/启）',
+'阶位:（未觉醒/一阶~七阶）',
+'体力:（数字）',
+'智力:（数字）',
+'神秘:（数字）',
+'魅力:（数字）',
+'资金:（数字）',
+'声望:（数字）',
+'理智:（当前/上限）',
+'回合:（数字）',
+'状态:（无/逗号分隔）',
+'',
+'【可选行动】',
+'1. 选项A',
+'2. 选项B',
+'3. 选项C',
+'自由行动：____'
+].join('\n');
+
+/* ═══ 配置 ═══ */
+var CFG_ATTRS=[
+  {key:'stamina',name:'体力',cls:'f1',max:100},
+  {key:'intellect',name:'智力',cls:'f2',max:100},
+  {key:'mystic',name:'神秘',cls:'f3',max:100},
+  {key:'charisma',name:'魅力',cls:'f4',max:100},
+  {key:'sanity',name:'理智',cls:'f5',dyn:1}
+];
+var IDS=[
+  {id:'s',n:'密斯卡托尼克大学学生',d:'你收到了一封不该寄到的信。阿卡姆镇的秋天总是太长。',l:'阿卡姆镇',b:{intellect:10,mystic:5},bt:'智力+10｜神秘+5'},
+  {id:'a',n:'裁决局调查员',d:'纽约的冬天很冷。你的案头又多了一份无法归档的报告。',l:'纽约',b:{stamina:10,fame:5},bt:'体力+10｜声望+5'},
+  {id:'b',n:'酒馆常客',d:'你记得暗号。你记得那种味道。',l:'',b:{charisma:10,money:200},bt:'魅力+10｜资金+200'},
+  {id:'d',n:'流浪者',d:'没有组织，没有靠山。只有一个背包和一种说不清的直觉。',l:'',b:{stamina:5,charisma:5},bt:'体力+5｜魅力+5'},
+  {id:'c',n:'自定义出身',d:'告诉我你的故事。',l:'',b:{intellect:5,mystic:5},bt:'智力+5｜神秘+5'}
+];
+var RU={'\u971c':'\u16c1','\u94f8':'\u16b2','\u68d8':'\u16c9','\u676f':'\u16da','\u5203':'\u16cf','\u5fc3':'\u16d2','\u86fe':'\u16c8','\u542f':'\u16de'};
+
+/* ═══ 游戏状态 ═══ */
+function mkP(){return{name:'',gender:'',age:0,country:'',identity:'',path:'\u672a\u89c9\u9192',rank:'\u2014',stamina:50,intellect:50,mystic:10,charisma:50,money:0,fame:0,sanity:10,sanityMax:10,status:[]};}
+function mkG(){return{m:{t:1,b:'opening',l:'',lastFull:0,forceFull:false},p:mkP(),h:[],o:[],api:{url:'',key:'',mod:'',str:false},pr:{custom:'',interval:30}};}
+var G=mkG();
+var streaming=0,tw=0,sid='s';
+var ALLOC={stamina:0,intellect:0,mystic:0,charisma:0};
+var ALLOC_LEFT=50;
+var ALLOC_BASE={stamina:50,intellect:50,mystic:10,charisma:50};
+
+/* ═══ DOM helpers ═══ */
+function E(id){return document.getElementById(id);}
+function opM(id){E(id).classList.add('open');}
+function clM(id){E(id).classList.remove('open');}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function ld(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
+
+/* ═══ 加点 ═══ */
+function allocTotal(k){
+  var base=ALLOC_BASE[k]||0;
+  var id=IDS.find(function(i){return i.id===sid;});
+  if(id&&id.b&&typeof id.b[k]==='number') base+=id.b[k];
+  return base+(ALLOC[k]||0);
+}
+function allocChange(k,d){
+  if(!(k in ALLOC)) return;
+  if(d>0&&ALLOC_LEFT<=0) return;
+  if(d<0&&ALLOC[k]<=0) return;
+  if(d>0&&allocTotal(k)>=90) return;
+  ALLOC[k]+=d; ALLOC_LEFT-=d; renderAlloc();
+}
+function renderAlloc(){
+  var wrap=E('allocWrap'); if(!wrap) return;
+  var keys=[['体力','stamina'],['智力','intellect'],['神秘','mystic'],['魅力','charisma']];
+  var h='<div class="dv"><div class="dvl"></div><span class="dvi">✦</span><div class="dvl"></div></div>';
+  h+='<label style="display:block;font:10.5px JetBrains Mono,monospace;color:var(--txd);margin-bottom:4px">开局加点（剩余：'+ALLOC_LEFT+'）</label>';
+  for(var i=0;i<keys.length;i++){
+    var label=keys[i][0],k=keys[i][1],total=allocTotal(k);
+    h+='<div class="alr"><span class="aln">'+label+'</span><div class="alc">';
+    h+='<button type="button" class="alb" onclick="allocChange(\''+k+'\',-1)">－</button>';
+    h+='<span class="alv">'+total+' / 90</span>';
+    h+='<button type="button" class="alb" onclick="allocChange(\''+k+'\',1)">＋</button>';
+    h+='</div></div>';
+  }
+  wrap.innerHTML=h;
+}
+
+/* ═══ 提示词引擎 ═══ */
+function needFull(){
+  if(G.h.length===0) return true;
+  if(G.m.forceFull){G.m.forceFull=false; return true;}
+  var iv=G.pr.interval||30;
+  return G.m.t>1&&(G.m.t-G.m.lastFull)>=iv;
+}
+function getSysPrompt(){
+  if(G.pr.custom&&G.pr.custom.trim().length>100) return G.pr.custom.trim()+'\n\n'+PROMPT_FMT;
+  var full=needFull();
+  if(full) G.m.lastFull=G.m.t;
+  return (full?PROMPT_FULL:PROMPT_COMPACT)+'\n\n'+PROMPT_FMT;
+}
+function forceRefresh(){G.m.forceFull=true; sM('\u2726 下次对话将注入完整提示词。');}
+
+/* ═══ 提示词管理UI ═══ */
+function openPrM(){
+  E('prTA').value=G.pr.custom||'';
+  E('prInt').value=G.pr.interval||30;
+  E('prV1').value=PROMPT_COMPACT;
+  E('prV2').value=PROMPT_FULL;
+  updPrInfo(); updPrCnt(); opM('prM');
+}
+function prTab(n){
+  E('prTabs').querySelectorAll('button').forEach(function(b,i){b.classList.toggle('act',i===n);});
+  E('prP0').style.display=n===0?'':'none';
+  E('prP1').style.display=n===1?'':'none';
+  E('prP2').style.display=n===2?'':'none';
+}
+function prSave(){
+  G.pr.custom=E('prTA').value.trim();
+  G.pr.interval=parseInt(E('prInt').value)||30;
+  sv('ft_pr',G.pr); updPrInfo(); clM('prM'); sM('提示词配置已保存。');
+}
+function prClear(){E('prTA').value=''; G.pr.custom=''; updPrCnt();}
+function updPrInfo(){
+  E('prMode').textContent=G.pr.custom?'自定义（每次发送）':'内置双层（精简+定期完整）';
+  E('prLast').textContent=G.m.lastFull>0?'第'+G.m.lastFull+'回合':'—';
+  var iv=G.pr.interval||30;
+  E('prNext').textContent=G.pr.custom?'—':('第'+(G.m.lastFull+iv)+'回合');
+}
+function updPrCnt(){
+  var t=(E('prTA').value||'').length;
+  E('prCnt').textContent=t;
+  E('prTok').textContent=Math.round(t/1.5);
+}
+
+/* ═══ 存档/API ═══ */
+function svG(){sv('ft_s',G); sM('存档已保存。');}
+function ldG(){
+  var d=ld('ft_s');
+  if(!d){alert('未找到存档。'); return;}
+  G=d; if(!G.pr) G.pr={custom:'',interval:30}; if(!G.m.lastFull) G.m.lastFull=0; if(!G.m.forceFull) G.m.forceFull=false;
+  E('splash').style.display='none'; E('app').classList.add('on');
+  upP(); reH(); dot(G.api.key?1:0); sM('存档已读取。');
+}
+function dot(s){
+  var d=E('dot'),t=E('dtx'); d.className='dt';
+  if(s===1){d.classList.add('on');t.textContent='已连接';}
+  else if(s===2){d.classList.add('go');t.textContent='生成中…';}
+  else{t.textContent='未连接';}
+}
+function togglePanel(){
+  var p=E('pn'),b=E('pn-toggle');
+  if(p.classList.contains('open')){p.classList.remove('open');b.textContent='▼ 面板';}
+  else{p.classList.add('open');b.textContent='▲ 收起';}
+}
+function svApi(){
+  G.api.url=E('au').value.trim().replace(/\/+$/,'');
+  G.api.key=E('ak').value.trim();
+  G.api.mod=E('am').value.trim();
+  G.api.str=E('az').value==='1';
+  sv('ft_a',G.api); dot(G.api.key?1:0); clM('apM'); sM('API已保存。');
+}
+function ldApi(){
+  var c=ld('ft_a'); if(c) G.api=c;
+  E('au').value=G.api.url||''; E('ak').value=G.api.key||'';
+  E('am').value=G.api.mod||''; E('az').value=G.api.str?'1':'0';
+}
+
+/* ═══ 消息构建 ═══ */
+function bldMsg(u){
+  var sp=getSysPrompt();
+  var st='[内部状态]回合:'+G.m.t+'|位置:'+G.m.l+'|道途:'+G.p.path+'|阶位:'+G.p.rank+'|体:'+G.p.stamina+'|智:'+G.p.intellect+'|秘:'+G.p.mystic+'|魅:'+G.p.charisma+'|金:'+G.p.money+'|望:'+G.p.fame+'|理智:'+G.p.sanity+'/'+G.p.sanityMax+'|状态:'+(G.p.status.join(',')||'正常');
+  var ms=[{role:'system',content:sp},{role:'system',content:st}];
+  G.h.slice(-10).forEach(function(h){ms.push({role:h.r==='user'?'user':'assistant',content:h.c});});
+  ms.push({role:'user',content:u});
+  return ms;
+}
+
+/* ═══ API通信 ═══ */
+async function callAPI(u){
+  if(!G.api.key||!G.api.url||!G.api.mod){sM('请先配置API。'); return null;}
+  dot(2); streaming=1; diI(1);
+  var base=G.api.url.replace(/\/+$/,'');
+  var ep=base.includes('/chat/completions')?base:(base.endsWith('/v1')?base+'/chat/completions':base+'/v1/chat/completions');
+  var hd={'Content-Type':'application/json','Authorization':'Bearer '+G.api.key};
+  var bd={model:G.api.mod,messages:bldMsg(u),temperature:0.85,max_tokens:3000};
+  try{
+    if(G.api.str){try{return await doStm(ep,hd,bd);}catch(e){sM('流式失败，尝试普通…'); return await doNml(ep,hd,bd);}}
+    else return await doNml(ep,hd,bd);
+  }catch(e){
+    if(ep.includes('/v1/')){var alt=base.replace(/\/v1$/,'')+'/chat/completions';try{return await doNml(alt,hd,bd);}catch(e2){}}
+    sM('API错误：'+e.message); return null;
+  }finally{streaming=0; diI(0); dot(G.api.key?1:0);}
+}
+
+async function doNml(url,hd,bd){
+  bd.stream=false;
+  var r=await fetch(url,{method:'POST',headers:hd,body:JSON.stringify(bd)});
+  var txt=await r.text();
+  if(!r.ok){var em='HTTP '+r.status;try{em=JSON.parse(txt).error?.message||em;}catch(e){} throw new Error(em);}
+  var d; try{d=JSON.parse(txt);}catch(e){throw new Error('无法解析');}
+  if(d.error) throw new Error(d.error.message||JSON.stringify(d.error));
+  if(!d.choices||!d.choices[0]||!d.choices[0].message) throw new Error('格式异常');
+  return d.choices[0].message.content;
+}
+
+async function doStm(url,hd,bd){
+  bd.stream=true;
+  var r=await fetch(url,{method:'POST',headers:hd,body:JSON.stringify(bd)});
+  if(!r.ok){var txt=await r.text();var em='HTTP '+r.status;try{em=JSON.parse(txt).error?.message||em;}catch(e){} throw new Error(em);}
+  var ct=r.headers.get('content-type')||'';
+  if(!ct.includes('stream')&&!ct.includes('event-stream')){
+    var txt2=await r.text();var d=JSON.parse(txt2);if(d.error) throw new Error(d.error.message);
+    var c=(d.choices&&d.choices[0]&&d.choices[0].message)?d.choices[0].message.content:'';
+    if(c){var pp=parse(c); nM(pp.n);} return c;
+  }
+  var rd=r.body.getReader(),dc=new TextDecoder(),f='',el=aM('mn',''),buf='';
+  while(true){
+    var chunk=await rd.read(); if(chunk.done) break;
+    buf+=dc.decode(chunk.value,{stream:true});
+    var ls=buf.split('\n'); buf=ls.pop()||'';
+    for(var i=0;i<ls.length;i++){
+      var l=ls[i].trim();
+      if(!l||l==='data: [DONE]'||!l.startsWith('data:')) continue;
+      try{var j=JSON.parse(l.slice(5).trim());var delta=j.choices&&j.choices[0]&&j.choices[0].delta?j.choices[0].delta.content:null;
+        if(delta){f+=delta;var pp2=parse(f);el.innerHTML=ft(pp2.n);sc();}
+      }catch(e){}
+    }
+  }
+  if(!f) throw new Error('流式无内容');
+  return f;
+}
+
+/* ═══ 消息UI ═══ */
+function sc(){var c=E('ca'); c.scrollTop=c.scrollHeight;}
+function aM(c,h){var d=document.createElement('div');d.className='mg '+c;d.innerHTML=h;E('ca').appendChild(d);sc();return d;}
+function nM(t){return aM('mn',ft(t));}
+function pM(t){aM('mp','▸ '+t);}
+function sM(t){aM('ms',t);}
+function ft(t){return String(t).replace(/\n/g,'<br>');}
+
+async function tpw(el,txt){
+  tw=0; var i=0; el.innerHTML='';
+  return new Promise(function(res){
+    var timer=setInterval(function(){
+      if(tw||i>=txt.length){clearInterval(timer);el.innerHTML=ft(txt);sc();res();return;}
+      i++; el.innerHTML=ft(txt.substring(0,i)); sc();
+    },18);
+  });
+}
+
+/* ═══ 解析 ═══ */
+function parse(t){
+  var r={n:'',ch:[],op:[],pn:{}};
+  var nm=t.match(/【叙事正文】([\s\S]*?)(?=【状态变化】|【当前面板】|【可选行动】|$)/);
+  var sm=t.match(/【状态变化】([\s\S]*?)(?=【当前面板】|【可选行动】|$)/);
+  var pm=t.match(/【当前面板】([\s\S]*?)(?=【可选行动】|$)/);
+  var om=t.match(/【可选行动】([\s\S]*?)$/);
+  if(nm){r.n=nm[1].trim();}
+  else{var a=t.indexOf('【状态变化】'),b=t.indexOf('【当前面板】'),c=t.indexOf('【可选行动】');var x=Math.min(a>-1?a:1e9,b>-1?b:1e9,c>-1?c:1e9);r.n=x<1e9?t.substring(0,x).trim():t.trim();}
+  if(sm){var raw=sm[1].trim();if(raw!=='无'){raw.split('\n').forEach(function(l){l=l.trim();if(!l)return;r.ch.push(l.replace(/^[-·•]\s*/,'').trim());});}}
+  if(pm){pm[1].trim().split('\n').forEach(function(l){l=l.trim();if(!l)return;var m=l.match(/^(.+?)[:：]\s*(.+)$/);if(m) r.pn[m[1].trim()]=m[2].trim();});}
+  if(om){om[1].trim().split('\n').forEach(function(l){l=l.trim();if(!l)return;var m=l.match(/^\d+[.、．]\s*(.+)/);if(m) r.op.push(m[1].trim());});}
+  return r;
+}
+
+/* ═══ 应用状态 ═══ */
+function apply(ch){
+  var mp={'体力':'stamina','智力':'intellect','神秘':'mystic','魅力':'charisma','资金':'money','声望':'fame','理智':'sanity'};
+  ch.forEach(function(c){
+    var m=c.match(/^(.+?)[:：]\s*([+\-]?\d+)/);
+    if(m){var k=mp[m[1]];if(k&&k in G.p){G.p[k]=Math.max(0,G.p[k]+parseInt(m[2]));}else if(m[1]==='回合'){G.m.t+=parseInt(m[2]);} return;}
+    var lm=c.match(/^位置[:：]\s*(.+)/);if(lm){G.m.l=lm[1].trim();return;}
+    var sa=c.match(/^状态[:：]\s*\+(.+)/);if(sa){G.p.status.push(sa[1].trim());return;}
+    var sr=c.match(/^状态[:：]\s*-(.+)/);if(sr){G.p.status=G.p.status.filter(function(s){return s!==sr[1].trim();});return;}
+  });
+}
+
+function applyPanel(pn){
+  if(!pn||Object.keys(pn).length===0) return;
+  var p=G.p;
+  if(pn['姓名']) p.name=pn['姓名'];
+  if(pn['性别']) p.gender=pn['性别'];
+  if(pn['年龄']) p.age=parseInt(pn['年龄'])||p.age;
+  if(pn['国籍']) p.country=pn['国籍'];
+  if(pn['所在地']) G.m.l=pn['所在地'];
+  if(pn['身份']) p.identity=pn['身份'];
+  if(pn['道途']) p.path=pn['道途'];
+  if(pn['阶位']) p.rank=pn['阶位'];
+  CFG_ATTRS.forEach(function(a){
+    if(pn[a.name]){
+      if(a.dyn){var m=pn[a.name].match(/^(\d+)\s*\/\s*(\d+)$/);if(m){p[a.key]=parseInt(m[1]);p[a.key+'Max']=parseInt(m[2]);}}
+      else{p[a.key]=parseInt(pn[a.name])||p[a.key];}
+    }
+  });
+  if(pn['资金']) p.money=parseInt(pn['资金'])||p.money;
+  if(pn['声望']) p.fame=parseInt(pn['声望'])||p.fame;
+  if(pn['回合']) G.m.t=parseInt(pn['回合'])||G.m.t;
+  if(pn['状态']){
+    if(pn['状态']==='无') p.status=[];
+    else p.status=pn['状态'].split(/[,，]/).map(function(s){return s.trim();}).filter(Boolean);
+  }
+}
+
+/* ═══ 选项交互 ═══ */
+function rOp(ops){
+  var row=E('op'); row.innerHTML=''; G.o=ops;
+  ops.forEach(function(o,i){
+    var b=document.createElement('button'); b.className='ob';
+    b.innerHTML='<span class="on">\u2756'+(i+1)+'</span> '+o;
+    b.onclick=function(){act(o);}; row.appendChild(b);
+  });
+}
+function diI(d){
+  E('fin').disabled=!!d; E('sbtn').disabled=!!d;
+  document.querySelectorAll('.ob').forEach(function(b){b.disabled=!!d;});
+}
+
+async function act(t){
+  pM(t); G.h.push({r:'user',c:t});
+  var raw=await callAPI(t); if(!raw) return;
+  var p=parse(raw);
+  if(!G.api.str){var el=nM(''); await tpw(el,p.n);}
+  G.h.push({r:'assistant',c:raw});
+  if(p.ch.length) apply(p.ch);
+  applyPanel(p.pn);
+  if(p.op.length) rOp(p.op);
+  if(!p.pn['回合']) G.m.t++;
+  upP(); sv('ft_s',G);
+}
+function sendF(){var v=E('fin').value.trim();if(!v||streaming) return;E('fin').value=''; act(v);}
+
+/* ═══ 面板更新 ═══ */
+function upP(){
+  var p=G.p;
+  E('v0').textContent=p.name||'—';
+  E('v1').textContent=p.gender||'—';
+  E('v2').textContent=p.age||'—';
+  E('v3').textContent=p.country||'—';
+  E('v4').textContent=G.m.l||'—';
+  E('v5').textContent=p.identity||'—';
+  E('v6').textContent=p.path||'未觉醒';
+  E('v7').textContent=p.rank||'—';
+  E('v8').textContent=G.m.t;
+  E('v9').textContent='$'+p.money;
+  E('v10').textContent=p.fame;
+  var rn=E('v6r');
+  if(p.path!=='未觉醒'&&RU[p.path]){rn.textContent=RU[p.path];rn.classList.add('vi');}
+  else{rn.textContent='';rn.classList.remove('vi');}
+  var h='';
+  CFG_ATTRS.forEach(function(a){
+    var v=p[a.key], mx=a.dyn?p[a.key+'Max']:a.max;
+    var pc=mx>0?Math.min(100,Math.round(v/mx*100)):0;
+    h+='<div class="bw"><div class="bh"><span class="bn">'+a.name+'</span><span class="bv">'+v+(a.dyn?'/'+mx:'')+'</span></div>';
+    h+='<div class="bt"><div class="bf '+a.cls+'" style="width:'+pc+'%"></div></div></div>';
+  });
+  E('bars').innerHTML=h;
+  var st=E('stg'); st.innerHTML='';
+  p.status.forEach(function(s){
+    var tag=document.createElement('span');
+    tag.className='sg'+(/疯狂|受伤|失控/.test(s)?' w':'');
+    tag.textContent=s; st.appendChild(tag);
+  });
+}
+
+/* ═══ 历史重建 ═══ */
+function reH(){
+  E('ca').innerHTML='';
+  G.h.forEach(function(h){
+    if(h.r==='user') pM(h.c);
+    else{var p=parse(h.c); nM(p.n);}
+  });
+  if(G.o&&G.o.length) rOp(G.o);
+}
+
+/* ═══ 新游戏 ═══ */
+function newG(){
+  var oldApi=G.api, oldPr=G.pr;
+  G=mkG(); G.api=oldApi; G.pr=oldPr;
+  ALLOC={stamina:0,intellect:0,mystic:0,charisma:0}; ALLOC_LEFT=50; sid='s';
+  E('splash').style.display='none'; E('app').classList.add('on');
+  E('ca').innerHTML=''; E('op').innerHTML='';
+  rIG(); opM('ccM');
+}
+
+function rIG(){
+  var g=E('xig'); g.innerHTML='';
+  IDS.forEach(function(id){
+    var d=document.createElement('div'); d.className='io'+(id.id===sid?' sel':'');
+    d.innerHTML='<div class="in">'+id.n+'</div><div class="id">'+id.d+'</div>'+(id.bt?'<div style="margin-top:4px;font:10px JetBrains Mono,monospace;color:var(--hl)">'+id.bt+'</div>':'');
+    d.onclick=function(){
+      sid=id.id;
+      g.querySelectorAll('.io').forEach(function(o){o.classList.remove('sel');});
+      d.classList.add('sel');
+      E('xbr').style.display=id.id==='c'?'block':'none';
+      renderAlloc();
+    };
+    g.appendChild(d);
+  });
+  renderAlloc();
+}
+
+async function goCC(){
+  var nm=E('xn').value.trim();
+  if(!nm){alert('请输入姓名。'); return;}
+  var id=IDS.find(function(i){return i.id===sid;}), p=G.p;
+  p.name=nm; p.gender=E('xg').value;
+  p.age=parseInt(E('xa').value)||22;
+  p.country=E('xc').value.trim()||'未知';
+  p.identity=id.n;
+  if(id.b){Object.keys(id.b).forEach(function(k){if(k in p) p[k]+=id.b[k];});}
+  p.stamina+=ALLOC.stamina; p.intellect+=ALLOC.intellect;
+  p.mystic+=ALLOC.mystic; p.charisma+=ALLOC.charisma;
+  G.m.l=id.l||(p.country==='中国'?'上海':(p.country==='美国'?'纽约':'伦敦'));
+  clM('ccM'); upP();
+  var bg=sid==='c'?('\n玩家自述：'+(E('xbg').value.trim()||'无')):'';
+  var msg='新游戏。玩家:'+p.name+' '+p.gender+' '+p.age+'岁 '+p.country+' '+p.identity+' 在'+G.m.l+bg+'\n请生成开场叙事。第1回合，节拍1（开场画面）。建立日常世界、性格、人际，埋不安细节。不要急于展示神秘。';
+  sM('正在生成开场…');
+  var raw=await callAPI(msg); if(!raw) return;
+  var pr=parse(raw);
+  if(!G.api.str){var el=nM(''); await tpw(el,pr.n);}
+  G.h.push({r:'user',c:msg}); G.h.push({r:'assistant',c:raw});
+  if(pr.ch.length) apply(pr.ch);
+  applyPanel(pr.pn);
+  if(pr.op.length) rOp(pr.op);
+  if(!pr.pn['回合']) G.m.t=1;
+  upP(); sv('ft_s',G);
+}
+
+/* ═══ 事件绑定 ═══ */
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&document.activeElement===E('fin')){e.preventDefault(); sendF();}
+  if(e.key==='Escape') tw=1;
+});
+E('fin').addEventListener('focus',function(){setTimeout(function(){E('fin').scrollIntoView({block:'nearest'});},300);});
+E('prTA').addEventListener('input',updPrCnt);
+
+/* ═══ 初始化 ═══ */
+(function(){
+  ldApi(); dot(G.api.key?1:0);
+  var pr=ld('ft_pr'); if(pr) G.pr=pr;
+})();
+</script>
+</body>
+</html>

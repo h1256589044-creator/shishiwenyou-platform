@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理后台 — 石室文游</title>
+  <link rel="stylesheet" href="/public/css/platform.css">
+</head>
+<body data-theme="day">
+  <header class="topbar">
+    <a href="/" class="topbar-brand">
+      <span class="seal">石</span>
+      <span>石室文游 · 后台</span>
+    </a>
+    <nav>
+      <a href="/">前台</a>
+      <button class="theme-btn" id="themeToggle">☀</button>
+    </nav>
+  </header>
+
+  <div class="admin-shell">
+    <!-- 登录遮罩 -->
+    <div id="loginOverlay" style="position:fixed;inset:0;z-index:300;background:var(--bg0);display:flex;align-items:center;justify-content:center;">
+      <div class="card" style="width:360px;">
+        <h2>管理员登录</h2>
+        <div class="form-group">
+          <label>用户名</label>
+          <input class="form-input" id="adminUser" value="admin">
+        </div>
+        <div class="form-group">
+          <label>密码</label>
+          <input class="form-input" id="adminPass" type="password" placeholder="输入管理员密码">
+        </div>
+        <button class="btn" id="adminLoginBtn" style="width:100%;justify-content:center;">登录</button>
+        <div id="loginError" style="margin-top:8px;font-size:13px;color:var(--dn);display:none;"></div>
+      </div>
+    </div>
+
+    <!-- 标签页导航 -->
+    <div class="admin-tabs">
+      <button class="admin-tab active" data-panel="dashboard">仪表盘</button>
+      <button class="admin-tab" data-panel="games">游戏管理</button>
+      <button class="admin-tab" data-panel="providers">API 管理</button>
+      <button class="admin-tab" data-panel="bugs">Bug 中心</button>
+      <button class="admin-tab" data-panel="keys">充值密钥</button>
+    </div>
+
+    <div class="admin-content">
+      <!-- 仪表盘 -->
+      <div class="admin-panel active" id="panel-dashboard">
+        <div class="stat-grid" id="statsGrid">
+          <div class="stat-card"><div class="stat-value" id="s-wallets">-</div><div class="stat-label">钱包数</div></div>
+          <div class="stat-card"><div class="stat-value" id="s-games">-</div><div class="stat-label">游戏数</div></div>
+          <div class="stat-card"><div class="stat-value" id="s-bugs">-</div><div class="stat-label">Bug 数</div></div>
+          <div class="stat-card"><div class="stat-value" id="s-api">-</div><div class="stat-label">API 调用</div></div>
+          <div class="stat-card"><div class="stat-value" id="s-credits">-</div><div class="stat-label">积分消耗</div></div>
+          <div class="stat-card"><div class="stat-value" id="s-keys">-</div><div class="stat-label">密钥(已用/总)</div></div>
+        </div>
+      </div>
+
+      <!-- 游戏管理 -->
+      <div class="admin-panel" id="panel-games">
+        <div class="card" style="margin-bottom:24px;">
+          <h2>上传新游戏</h2>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group"><label>游戏标识 (slug)</label><input class="form-input" id="newSlug" placeholder="my-game"></div>
+            <div class="form-group"><label>游戏名称</label><input class="form-input" id="newTitle" placeholder="我的游戏"></div>
+          </div>
+          <div class="form-group"><label>简介</label><input class="form-input" id="newSummary" placeholder="一句话描述"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group"><label>游戏 HTML 文件</label><input type="file" id="newGameFile" accept=".html,.htm"></div>
+            <div class="form-group"><label>封面图片</label><input type="file" id="newCoverFile" accept="image/*"></div>
+          </div>
+          <button class="btn" id="uploadGameBtn">上架游戏</button>
+          <div id="uploadMsg" style="margin-top:8px;font-size:13px;display:none;"></div>
+        </div>
+        <h2 style="margin-bottom:16px;">已有游戏</h2>
+        <table class="data-table">
+          <thead><tr><th>标识</th><th>名称</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="gamesTable"></tbody>
+        </table>
+      </div>
+
+      <!-- API 管理 -->
+      <div class="admin-panel" id="panel-providers">
+        <div class="card" style="margin-bottom:24px;">
+          <h2>添加 API 供应商</h2>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group"><label>名称</label><input class="form-input" id="pName" placeholder="DeepSeek V3"></div>
+            <div class="form-group"><label>类型</label><select class="form-select" id="pType"><option value="chat">文本对话</option><option value="image">生图</option><option value="tts">语音</option><option value="video">生视频</option></select></div>
+          </div>
+          <div class="form-group"><label>Base URL</label><input class="form-input" id="pUrl" placeholder="https://api.deepseek.com/v1"></div>
+          <div class="form-group"><label>API Key（可选，填写后作为平台密钥使用）</label><input class="form-input" id="pApiKey" type="password" placeholder="sk-..."></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="form-group"><label>模型名</label><input class="form-input" id="pModel" placeholder="deepseek-chat"></div>
+            <div class="form-group"><label>每次消耗积分</label><input class="form-input" id="pCost" type="number" value="1"></div>
+          </div>
+          <button class="btn" id="addProviderBtn">添加</button>
+        </div>
+        <h2 style="margin-bottom:16px;">已有供应商</h2>
+        <table class="data-table">
+          <thead><tr><th>名称</th><th>类型</th><th>模型</th><th>积分/次</th><th>状态</th><th>密钥</th></tr></thead>
+          <tbody id="providersTable"></tbody>
+        </table>
+      </div>
+
+      <!-- Bug 中心 -->
+      <div class="admin-panel" id="panel-bugs">
+        <div style="margin-bottom:16px;display:flex;gap:12px;align-items:center;">
+          <select class="form-select" id="bugFilter" style="width:200px;">
+            <option value="">全部游戏</option>
+          </select>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>#</th><th>游戏</th><th>类型</th><th>描述</th><th>状态</th><th>时间</th></tr></thead>
+          <tbody id="bugsTable"></tbody>
+        </table>
+      </div>
+
+      <!-- 充值密钥 -->
+      <div class="admin-panel" id="panel-keys">
+        <div class="card" style="margin-bottom:24px;">
+          <h2>生成充值密钥</h2>
+          <div style="display:flex;gap:12px;align-items:flex-end;">
+            <div class="form-group" style="margin-bottom:0;"><label>数量</label><input class="form-input" id="keyCount" type="number" value="5" style="width:100px;"></div>
+            <div class="form-group" style="margin-bottom:0;"><label>每个积分</label><input class="form-input" id="keyCredits" type="number" value="100" style="width:120px;"></div>
+            <button class="btn" id="genKeysBtn">生成</button>
+          </div>
+          <div id="newKeys" style="margin-top:12px;font-family:monospace;font-size:13px;"></div>
+        </div>
+        <h2 style="margin-bottom:16px;">所有密钥</h2>
+        <table class="data-table">
+          <thead><tr><th>密钥</th><th>积分</th><th>使用者</th><th>使用时间</th><th>创建时间</th></tr></thead>
+          <tbody id="keysTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/public/js/app.js"></script>
+  <script src="/public/js/admin.js"></script>
+</body>
+</html>

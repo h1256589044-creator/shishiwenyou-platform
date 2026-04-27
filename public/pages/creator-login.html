@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>创作者登录 — 石室文游</title>
+  <link rel="stylesheet" href="/public/css/platform.css">
+</head>
+<body data-theme="day">
+  <canvas id="particles"></canvas>
+  <div class="watermark">峨岷山上石</div>
+
+  <header class="topbar">
+    <a href="/" class="topbar-brand">
+      <span class="seal">石</span>
+      <span>石室文游</span>
+    </a>
+    <nav>
+      <a href="/">首页</a>
+      <button class="theme-btn" id="themeToggle">☀</button>
+    </nav>
+  </header>
+
+  <div class="settings-shell" style="padding-top:100px;">
+    <div style="text-align:center;margin-bottom:32px;">
+      <div class="seal" style="width:56px;height:56px;font-size:32px;margin:0 auto 16px;">石</div>
+      <h1 style="letter-spacing:4px;">创作者登录</h1>
+    </div>
+
+    <div class="card">
+      <div id="tabBtns" style="display:flex;gap:16px;margin-bottom:20px;">
+        <button class="btn btn-sm" id="loginTabBtn" style="flex:1;">登录</button>
+        <button class="btn btn-sm btn-outline" id="regTabBtn" style="flex:1;">注册</button>
+      </div>
+
+      <div id="loginForm">
+        <div class="form-group"><label>用户名</label><input class="form-input" id="loginUser"></div>
+        <div class="form-group"><label>密码</label><input class="form-input" id="loginPass" type="password"></div>
+        <button class="btn" id="doLogin" style="width:100%;justify-content:center;">登录</button>
+      </div>
+
+      <div id="regForm" style="display:none;">
+        <div class="form-group"><label>用户名</label><input class="form-input" id="regUser"></div>
+        <div class="form-group"><label>显示名称</label><input class="form-input" id="regDisplay" placeholder="可选"></div>
+        <div class="form-group"><label>密码</label><input class="form-input" id="regPass" type="password"></div>
+        <button class="btn" id="doRegister" style="width:100%;justify-content:center;">注册</button>
+      </div>
+
+      <div id="authMsg" style="margin-top:12px;font-size:13px;display:none;"></div>
+    </div>
+  </div>
+
+  <script src="/public/js/app.js"></script>
+  <script>
+    const msg = document.getElementById('authMsg');
+
+    // 标签切换
+    document.getElementById('loginTabBtn').onclick = () => {
+      document.getElementById('loginForm').style.display = 'block';
+      document.getElementById('regForm').style.display = 'none';
+      document.getElementById('loginTabBtn').className = 'btn btn-sm';
+      document.getElementById('regTabBtn').className = 'btn btn-sm btn-outline';
+    };
+    document.getElementById('regTabBtn').onclick = () => {
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('regForm').style.display = 'block';
+      document.getElementById('loginTabBtn').className = 'btn btn-sm btn-outline';
+      document.getElementById('regTabBtn').className = 'btn btn-sm';
+    };
+
+    // 登录
+    document.getElementById('doLogin').onclick = async () => {
+      const username = document.getElementById('loginUser').value.trim();
+      const password = document.getElementById('loginPass').value;
+      if (!username || !password) { showMsg('请填写用户名和密码', false); return; }
+      try {
+        const res = await fetch('/api/creator/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          localStorage.setItem('shishi_creator_token', data.token);
+          localStorage.setItem('shishi_creator', JSON.stringify(data.creator));
+          window.location.href = '/workshop';
+        } else {
+          showMsg(data.error || '登录失败', false);
+        }
+      } catch { showMsg('网络错误', false); }
+    };
+
+    // 注册
+    document.getElementById('doRegister').onclick = async () => {
+      const username = document.getElementById('regUser').value.trim();
+      const password = document.getElementById('regPass').value;
+      const displayName = document.getElementById('regDisplay').value.trim();
+      if (!username || !password) { showMsg('请填写用户名和密码', false); return; }
+      try {
+        const res = await fetch('/api/creator/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password, displayName })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          localStorage.setItem('shishi_creator_token', data.token);
+          localStorage.setItem('shishi_creator', JSON.stringify(data.creator));
+          window.location.href = '/workshop';
+        } else {
+          showMsg(data.error || '注册失败', false);
+        }
+      } catch { showMsg('网络错误', false); }
+    };
+
+    function showMsg(text, ok) {
+      msg.style.display = 'block';
+      msg.style.color = ok ? 'var(--ok)' : 'var(--dn)';
+      msg.textContent = text;
+    }
+
+    // 如果已登录直接跳工坊
+    if (localStorage.getItem('shishi_creator_token')) {
+      window.location.href = '/workshop';
+    }
+  </script>
+</body>
+</html>

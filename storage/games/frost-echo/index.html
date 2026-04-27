@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>霜中回响 · Echoes in the Frost</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg-deep:#0a0e1a;--bg-mid:#141b2d;--bg-card:#1a2238;--accent:#7ec8e3;--accent-dim:#3a5a7c;--text:#d4dbe6;--text-dim:#6a7a8e;--highlight:#4ae3b5;--frost:#7ec8e3;--danger:#e37e7e;--gleam:#e3c87e;--nav-h:56px;--header-h:36px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Noto Serif SC',serif;font-size:13px;line-height:1.75;color:var(--text);background:var(--bg-deep);touch-action:manipulation}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 15% 10%,rgba(126,200,227,.06) 0%,transparent 50%),radial-gradient(ellipse at 85% 85%,rgba(74,227,181,.04) 0%,transparent 40%);pointer-events:none;z-index:0}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
+#header-bar{height:var(--header-h);display:flex;align-items:center;justify-content:center;background:rgba(10,14,26,.95);border-bottom:1px solid rgba(126,200,227,.12);font-style:italic;font-size:11.5px;color:var(--text-dim);padding:0 16px;text-align:center;flex-shrink:0}
+#main-area{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;position:relative}
+#main-content{padding:10px 12px 12px}
+#bottom-nav{height:var(--nav-h);display:flex;align-items:stretch;background:rgba(10,14,26,.97);border-top:1px solid rgba(126,200,227,.15);flex-shrink:0}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;border:none;color:var(--text-dim);font-family:'Noto Serif SC',serif;font-size:10px;cursor:pointer;transition:color .3s,background .3s;border-right:1px solid rgba(126,200,227,.06);gap:2px;min-height:44px;-webkit-appearance:none;appearance:none}
+.nav-btn:last-child{border-right:none}
+.nav-btn .nav-rune{font-size:18px;line-height:1}
+.nav-btn.active{color:var(--accent);background:rgba(126,200,227,.06)}
+.nav-btn:not(.active):hover,.nav-btn:not(.active):active{color:var(--text);background:rgba(126,200,227,.03)}
+.module{display:none}.module.active{display:block}
+.divider{display:flex;align-items:center;gap:10px;margin:14px 0}
+.divider-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--accent-dim),transparent)}
+.divider-icon{color:var(--accent);font-size:12px;opacity:.5}
+.section-title{font-family:'Cinzel',serif;font-size:14px;font-weight:700;color:var(--accent);letter-spacing:2px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.section-title .st-rune{opacity:.5;font-size:12px}
+.card{background:linear-gradient(135deg,rgba(26,34,56,.7),rgba(20,27,45,.9));border:1px solid rgba(126,200,227,.12);padding:10px 12px;margin-bottom:8px;transition:border-color .3s}
+.card:hover{border-color:rgba(126,200,227,.3)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:12px 18px;background:rgba(126,200,227,.08);border:1px solid rgba(126,200,227,.2);color:var(--accent);font-family:'Noto Serif SC',serif;font-size:13px;cursor:pointer;transition:all .3s;min-height:44px;min-width:44px;justify-content:center;-webkit-appearance:none;appearance:none;border-radius:4px}
+.btn:hover,.btn:active{background:rgba(126,200,227,.15);border-color:rgba(126,200,227,.4)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-sm{padding:8px 14px;font-size:12px;min-height:36px;min-width:36px}
+.btn-danger{border-color:rgba(227,126,126,.3);color:var(--danger)}
+.btn-highlight{border-color:rgba(74,227,181,.3);color:var(--highlight)}
+.tag{display:inline-block;padding:3px 8px;font-size:10px;border:1px solid rgba(126,200,227,.15);color:var(--text-dim);margin:2px;border-radius:3px}
+.bar-container{display:flex;align-items:center;gap:6px}
+.bar{display:flex;gap:2px}
+.bar-block{width:14px;height:10px;background:rgba(126,200,227,.15);border:1px solid rgba(126,200,227,.2)}
+.bar-block.filled{background:var(--accent);border-color:var(--accent)}
+.bar-block.filled.danger{background:var(--danger);border-color:var(--danger)}
+input[type="text"],input[type="password"],textarea,select{width:100%;padding:12px 14px;background:rgba(10,14,26,.6);border:1px solid rgba(126,200,227,.2);color:var(--text);font-family:'Noto Serif SC',serif;font-size:16px;outline:none;transition:border-color .3s;border-radius:4px;-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:80px;line-height:1.6;font-size:16px}
+select option{background:var(--bg-deep);color:var(--text)}
+.input-row{display:flex;gap:8px;margin-top:10px}
+.input-row textarea{flex:1}
+#story-output{min-height:20vh}
+.story-msg{margin-bottom:12px;padding:10px 12px;animation:fadeIn .4s ease;border-radius:4px}
+.story-msg.gm{border-left:3px solid var(--accent-dim);background:rgba(126,200,227,.03)}
+.story-msg.player{border-left:3px solid var(--highlight);background:rgba(74,227,181,.03)}
+.story-msg.system-msg{border-left:3px solid var(--text-dim);background:rgba(106,122,142,.05)}
+.story-msg .msg-label{font-size:11px;color:var(--text-dim);margin-bottom:5px;font-weight:600}
+.story-msg .msg-text{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.6}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.status-panel{background:rgba(10,14,26,.95);border-bottom:1px solid rgba(126,200,227,.12);padding:10px 12px;font-size:12px;position:sticky;top:0;z-index:10;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.status-panel.collapsed .status-body{display:none}
+.status-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;padding:4px 0;min-height:44px}
+.status-header .sh-title{font-family:'Cinzel',serif;font-size:12px;color:var(--accent);letter-spacing:2px}
+.status-header .sh-toggle{font-size:11px;color:var(--text-dim);padding:6px 10px;background:rgba(126,200,227,.1);border-radius:3px;min-width:44px;text-align:center}
+.status-body{margin-top:8px}
+.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.status-row{display:flex;justify-content:space-between;align-items:center;min-height:32px}
+.status-label{color:var(--text-dim);font-size:11px}
+.status-val{color:var(--text);font-weight:600;font-size:13px}
+.typing-indicator{color:var(--text-dim);font-style:italic;font-size:12px;padding:10px 0}
+.typing-indicator::after{content:'';animation:dots 1.4s steps(4) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.venture-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.venture-card{background:linear-gradient(135deg,rgba(26,34,56,.6),rgba(20,27,45,.85));border:1px solid rgba(126,200,227,.1);padding:14px;cursor:pointer;transition:all .3s;border-radius:6px;min-height:120px;display:flex;flex-direction:column;justify-content:center}
+.venture-card:hover,.venture-card:active{border-color:rgba(126,200,227,.3);transform:translateY(-2px)}
+.venture-card .vc-icon{font-size:24px;margin-bottom:6px;text-align:center}
+.venture-card .vc-title{font-size:14px;font-weight:600;color:var(--accent);margin-bottom:4px;text-align:center}
+.venture-card .vc-desc{font-size:11px;color:var(--text-dim);line-height:1.5;text-align:center}
+.order-empty{text-align:center;padding:40px 10px;color:var(--text-dim);font-style:italic}
+.follower-card{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:6px}
+.follower-avatar{width:40px;height:40px;border-radius:50%;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.follower-info{flex:1}
+.follower-name{font-size:13px;font-weight:600}
+.follower-rank{font-size:11px;color:var(--text-dim)}
+.tree-layer{position:relative;padding:14px;margin-bottom:10px;border:1px solid rgba(126,200,227,.1);background:linear-gradient(180deg,rgba(26,34,56,.5),rgba(20,27,45,.8));transition:border-color .3s;border-radius:6px}
+.tree-layer.locked{opacity:.45}
+.tree-layer.current{border-color:rgba(126,200,227,.35)}
+.tree-layer .tl-name{font-family:'Cinzel',serif;font-size:14px;color:var(--accent);font-weight:700}
+.tree-layer .tl-realm{font-size:11px;color:var(--text-dim);margin-top:3px}
+.tree-layer .tl-status{position:absolute;top:12px;right:14px;font-size:11px;padding:3px 8px;background:rgba(126,200,227,.1);border-radius:3px}
+.tree-connector{width:2px;height:20px;background:linear-gradient(180deg,var(--accent-dim),transparent);margin:0 auto}
+.site-card{padding:12px 14px;border-radius:6px}
+.site-card .sc-name{font-size:13px;font-weight:600;color:var(--accent)}
+.site-card .sc-level{font-size:11px;color:var(--text-dim)}
+.site-card .sc-desc{font-size:12px;color:var(--text);margin-top:6px;line-height:1.6}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.shelf-item{padding:10px;background:rgba(26,34,56,.5);border:1px solid rgba(126,200,227,.08);font-size:11px;cursor:pointer;transition:border-color .3s;border-radius:4px;min-height:80px;display:flex;flex-direction:column;justify-content:center}
+.shelf-item:hover,.shelf-item:active{border-color:rgba(126,200,227,.25)}
+.shelf-item .si-name{font-weight:600;color:var(--text);margin-bottom:3px}
+.shelf-item .si-type{color:var(--text-dim);font-size:10px}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,14,26,.95);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal-overlay.show{display:flex}
+.modal{width:100%;max-width:500px;max-height:90vh;overflow-y:auto;background:var(--bg-mid);border:1px solid rgba(126,200,227,.2);padding:24px;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.modal h3{font-family:'Cinzel',serif;color:var(--accent);font-size:18px;margin-bottom:16px;letter-spacing:2px;text-align:center}
+.modal label{display:block;font-size:13px;color:var(--text-dim);margin:12px 0 6px;font-weight:600}
+.modal .btn-row{display:flex;gap:12px;margin-top:24px;justify-content:center}
+.origin-card{padding:16px;margin-bottom:12px;background:linear-gradient(135deg,rgba(26,34,56,.6),rgba(20,27,45,.9));border:1px solid rgba(126,200,227,.12);cursor:pointer;transition:all .3s;border-radius:6px}
+.origin-card:hover,.origin-card:active{border-color:var(--accent);background:rgba(126,200,227,.05);transform:translateY(-2px)}
+.origin-card .oc-num{font-family:'Cinzel',serif;font-size:20px;color:var(--accent);opacity:.6;float:left;margin-right:12px;line-height:1}
+.origin-card .oc-name{font-size:15px;font-weight:700;color:var(--accent);margin-bottom:4px}
+.origin-card .oc-flavor{font-size:12px;color:var(--text-dim);font-style:italic;margin:4px 0}
+.origin-card .oc-stats{font-size:11px;color:var(--text);margin-top:8px;line-height:1.6}
+.npc-talk-card{padding:12px 14px;cursor:pointer;background:linear-gradient(135deg,rgba(26,34,56,.6),rgba(20,27,45,.85));border:1px solid rgba(126,200,227,.1);margin-bottom:8px;transition:all .3s;border-radius:6px}
+.npc-talk-card:hover,.npc-talk-card:active{border-color:var(--accent);transform:translateY(-2px)}
+#action-options-area{margin-top:12px;margin-bottom:8px}
+#action-options-area .action-opt-btn{display:block;width:100%;text-align:left;padding:14px 18px;margin-bottom:8px;background:linear-gradient(135deg,rgba(26,34,56,.6),rgba(20,27,45,.85));border:1px solid rgba(126,200,227,.15);color:var(--text);font-family:'Noto Serif SC',serif;font-size:14px;cursor:pointer;transition:all .3s;line-height:1.6;border-radius:6px;min-height:60px;-webkit-appearance:none;appearance:none}
+#action-options-area .action-opt-btn:hover,#action-options-area .action-opt-btn:active{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
+#action-options-area .action-opt-btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+#action-options-area .ao-label{font-size:11px;color:var(--text-dim);margin-bottom:6px;letter-spacing:1px;text-align:center}
+.time-badge{display:inline-block;padding:3px 10px;font-size:10px;border-radius:4px;margin-left:8px}
+.time-badge.morning{background:rgba(227,194,126,.15);color:var(--gleam);border:1px solid rgba(227,194,126,.25)}
+.time-badge.afternoon{background:rgba(126,200,227,.1);color:var(--frost);border:1px solid rgba(126,200,227,.2)}
+#main-area::-webkit-scrollbar{width:6px}
+#main-area::-webkit-scrollbar-track{background:transparent}
+#main-area::-webkit-scrollbar-thumb{background:var(--accent-dim);border-radius:3px}
+.config-btn{position:absolute;top:8px;right:12px;background:rgba(126,200,227,.1);border:1px solid rgba(126,200,227,.2);color:var(--accent);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;z-index:100}
+.config-btn:hover,.config-btn:active{background:rgba(126,200,227,.2)}
+@media(max-width:700px){.venture-grid{grid-template-columns:1fr}.shelf{grid-template-columns:1fr 1fr}.status-grid{grid-template-columns:1fr 1fr}.nav-btn{font-size:10px}.nav-btn .nav-rune{font-size:16px}.modal{padding:20px 16px}.btn{padding:10px 16px;font-size:14px}}
+@media(max-width:480px){.venture-card{padding:12px}.shelf{grid-template-columns:1fr}.modal-overlay{padding:10px}.modal{padding:16px 12px}.btn{padding:10px 14px;font-size:13px}.input-row{flex-direction:column}.input-row button{align-self:flex-end}}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="header-bar"><span id="header-quote"></span><button class="config-btn" onclick="showSettings()" title="API配置">⚙</button></div>
+<div id="main-area">
+<div id="status-panel" class="status-panel" style="display:none">
+<div class="status-header" onclick="toggleStatusPanel()">
+<span class="sh-title">❄ 状态面板</span>
+<span class="sh-toggle" id="status-toggle-icon">▼</span>
+</div>
+<div class="status-body">
+<div class="status-grid" id="status-grid"></div>
+<div id="knowledge-display" style="margin-top:8px;font-size:11px"></div>
+<div id="influence-display" style="margin-top:6px;font-size:11px"></div>
+</div>
+</div>
+<div id="main-content">
+<div id="intro-screen" class="module active">
+<div style="text-align:center;padding:24px 10px 16px">
+<div style="font-family:Cinzel,serif;font-size:11px;letter-spacing:6px;color:var(--text-dim);text-transform:uppercase;margin-bottom:4px">Echoes in the Frost</div>
+<div style="font-family:Cinzel,serif;font-size:42px;font-weight:900;color:var(--accent);letter-spacing:8px;margin:8px 0;text-shadow:0 0 30px rgba(126,200,227,.25)">霜中回响</div>
+<div style="font-size:11px;color:var(--text-dim);letter-spacing:3px;margin-bottom:16px">北欧教团模拟器 · 1920s</div>
+</div>
+<div class="divider"><div class="divider-line"></div><span class="divider-icon">ᛁ</span><div class="divider-line"></div></div>
+<div style="text-align:center;font-size:14px;color:var(--text);padding:0 20px;line-height:1.8;margin-bottom:20px">1923年的卑尔根码头，一封来自旧识的信、一箱锈迹斑斑的遗物、一本蓝皮书的第三页上发着微光的符文——世界树的根脉在你脚下苏醒。</div>
+<div style="text-align:center;margin-bottom:20px">
+<button class="btn btn-highlight" onclick="startGame()" style="padding:14px 28px;font-size:15px">❄ 开始游戏</button>
+</div>
+<div style="text-align:center;margin-top:20px">
+<button class="btn btn-sm" onclick="loadSaveFromInput()" style="margin-right:8px">📂 读取存档</button>
+<button class="btn btn-sm" onclick="showSettings()">⚙ 配置API</button>
+</div>
+</div>
+<div id="mod-story" class="module">
+<div id="story-output"></div>
+<div id="typing-ind" class="typing-indicator" style="display:none">符文在排列</div>
+<div id="action-options-area"></div>
+<div class="divider" style="margin:12px 0"><div class="divider-line"></div><span class="divider-icon" style="font-size:10px;opacity:.3">✦</span><div class="divider-line"></div></div>
+<div class="input-row">
+<textarea id="player-input" rows="3" placeholder="自由行动…（输入【存档】可保存进度）"></textarea>
+<button class="btn" onclick="sendMessage()" id="send-btn" style="flex-shrink:0;align-self:flex-end;min-width:80px">ᛁ 行动</button>
+</div>
+</div>
+<div id="mod-venture" class="module">
+<div class="venture-grid" id="venture-grid"></div>
+<div class="divider"><div class="divider-line"></div><span class="divider-icon">ᚱ</span><div class="divider-line"></div></div>
+<div id="venture-detail" style="font-size:13px;color:var(--text-dim);text-align:center;padding:12px">选择一个去处。</div>
+</div>
+<div id="mod-order" class="module"><div id="order-content"></div></div>
+<div id="mod-yggdrasil" class="module">
+<div id="tree-display"></div>
+<div class="divider"><div class="divider-line"></div><span class="divider-icon">ᛉ</span><div class="divider-line"></div></div>
+<div style="text-align:center"><button class="btn" onclick="doDream()" style="padding:12px 24px">⊹ 入梦</button></div>
+<div id="dream-log" style="margin-top:12px;font-size:12px"></div>
+</div>
+<div id="mod-explore" class="module"><div id="explore-content"></div></div>
+<div id="mod-haven" class="module"><div id="haven-content"></div></div>
+</div>
+</div>
+<div id="bottom-nav">
+<button class="nav-btn active" data-mod="story" onclick="switchMod('story')"><span class="nav-rune">ᛁ</span><span>回响</span></button>
+<button class="nav-btn" data-mod="venture" onclick="switchMod('venture')"><span class="nav-rune">ᚱ</span><span>外出</span></button>
+<button class="nav-btn" data-mod="order" onclick="switchMod('order')"><span class="nav-rune">ᛗ</span><span>教团</span></button>
+<button class="nav-btn" data-mod="yggdrasil" onclick="switchMod('yggdrasil')"><span class="nav-rune">ᛉ</span><span>世界树</span></button>
+<button class="nav-btn" data-mod="explore" onclick="switchMod('explore')"><span class="nav-rune">ᛏ</span><span>探索</span></button>
+<button class="nav-btn" data-mod="haven" onclick="switchMod('haven')"><span class="nav-rune">ᚲ</span><span>据点</span></button>
+</div>
+</div>
+
+<div id="modal-overlay" class="modal-overlay" onclick="closeModal(event)">
+<div class="modal" onclick="event.stopPropagation()">
+<h3 id="modal-title">设置</h3>
+<div id="modal-content">
+<div id="settings-content" style="display:none">
+<label for="api-key-input">DeepSeek API密钥</label>
+<input type="password" id="api-key-input" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" style="font-size:16px;padding:14px;min-height:44px">
+<label for="api-base-input">API基础地址</label>
+<input type="text" id="api-base-input" placeholder="https://api.deepseek.com" style="font-size:16px;padding:14px;min-height:44px">
+<label for="model-input">模型名称</label>
+<input type="text" id="model-input" placeholder="deepseek-chat" style="font-size:16px;padding:14px;min-height:44px">
+<div class="btn-row">
+<button class="btn btn-sm" onclick="saveSettings()" style="padding:12px 24px;min-height:44px;min-width:120px">保存设置</button>
+<button class="btn btn-sm btn-danger" onclick="closeModal()" style="padding:12px 24px;min-height:44px;min-width:120px">取消</button>
+</div>
+</div>
+<div id="origin-select-content" style="display:none">
+<div id="origin-list"></div>
+<div class="btn-row">
+<button class="btn btn-sm" onclick="closeModal()" style="padding:12px 24px;min-height:44px;min-width:120px">取消</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+// 游戏状态对象
+let GS = {
+    // 基础属性
+    sanity: 3,
+    passion: 3,
+    health: 3,
+    funds: 3,
+    fascination: 0,
+    dread: 0,
+    notoriety: 0,
+    evidence: 0,
+    
+    // 知识系统
+    knowledge: {},
+    
+    // 影响系统
+    influences: [],
+    
+    // NPC关系
+    npcRelations: {},
+    
+    // 时间系统
+    year: 1923,
+    season: '春',
+    seasonDay: 1,
+    isMorning: true,
+    actionCount: 0,
+    
+    // 游戏状态
+    origin: null,
+    profession: null,
+    orderCreated: false,
+    orderMembers: [],
+    discoveredSites: [],
+    currentTreeLayer: 0,
+    inventory: [],
+    
+    // 自定义状态
+    custom: {}
+};
+
+// API配置
+let APIConfig = {
+    apiKey: '',
+    apiBase: 'https://api.deepseek.com',
+    model: 'deepseek-chat'
+};
+
+// 游戏常量
+const KNOWLEDGE_ROOTS = ['ᛁ', 'ᚲ', 'ᚦ', 'ᛚ', 'ᛒ', 'ᛗ', 'ᛋ', 'ᛈ', 'ᛟ'];
+const KNOWLEDGE_LEVELS = [2, 4, 6, 8, 10, 12, 14];
+const SEASONS = {
+    '春': { days: 4, color: '#4ae3b5' },
+    '夏': { days: 4, color: '#e3c87e' },
+    '秋': { days: 5, color: '#e37e7e' },
+    '冬': { days: 6, color: '#7ec8e3' }
+};
+
+// DOM元素引用
+let currentModule = 'story';
+let isTyping = false;
+let statusPanelCollapsed = false;
+
+// 初始化函数
+function init() {
+    loadSettings();
+    loadGameState();
+    updateHeaderQuote();
+    renderStatusPanel();
+    
+    // 添加触摸优化
+    optimizeTouchEvents();
+    
+    // 检查API配置
+    if (!APIConfig.apiKey) {
+        setTimeout(() => {
+            showSettings();
+        }, 500);
+    }
+}
+
+// 触摸优化
+function optimizeTouchEvents() {
+    // 增大所有按钮的触摸区域
+    const buttons = document.querySelectorAll('button, .nav-btn, .venture-card, .action-opt-btn');
+    buttons.forEach(btn => {
+        btn.style.minHeight = '44px';
+        btn.style.minWidth = '44px';
+        btn.style.touchAction = 'manipulation';
+    });
+    
+    // 优化输入框
+    const inputs = document.querySelectorAll('input, textarea');
+    inputs.forEach(input => {
+        input.style.fontSize = '16px'; // 防止iOS缩放
+        input.style.minHeight = '44px';
+        input.addEventListener('focus', () => {
+            // 滚动到输入框可见
+            setTimeout(() => {
+                input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 300);
+        });
+    });
+    
+    // 优化模态框触摸关闭
+    const modalOverlay = document.getElementById('modal-overlay');
+    modalOverlay.addEventListener('touchstart', (e) => {
+        if (e.target === modalOverlay) {
+            closeModal();
+        }
+    });
+}
+
+// 模块切换
+function switchMod(mod) {
+    currentModule = mod;
+    
+    // 更新导航按钮
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.mod === mod) {
+            btn.classList.add('active');
+        }
+    });
+    
+    // 更新模块显示
+    document.querySelectorAll('.module').forEach(el => {
+        el.classList.remove('active');
+    });
+    document.getElementById(`mod-${mod}`).classList.add('active');
+    
+    // 更新状态面板显示
+    const statusPanel = document.getElementById('status-panel');
+    if (mod === 'story' && GS.origin) {
+        statusPanel.style.display = 'block';
+    } else {
+        statusPanel.style.display = 'none';
+    }
+    
+    // 渲染模块内容
+    switch(mod) {
+        case 'venture':
+            renderVenture();
+            break;
+        case 'order':
+            renderOrder();
+            break;
+        case 'yggdrasil':
+            renderYggdrasil();
+            break;
+        case 'explore':
+            renderExplore();
+            break;
+        case 'haven':
+            renderHaven();
+            break;
+    }
+}
+
+// 状态面板
+function toggleStatusPanel() {
+    statusPanelCollapsed = !statusPanelCollapsed;
+    const panel = document.getElementById('status-panel');
+    const icon = document.getElementById('status-toggle-icon');
+    
+    if (statusPanelCollapsed) {
+        panel.classList.add('collapsed');
+        icon.textContent = '▶';
+    } else {
+        panel.classList.remove('collapsed');
+        icon.textContent = '▼';
+    }
+}
+
+function renderStatusPanel() {
+    if (!GS.origin) return;
+    
+    const grid = document.getElementById('status-grid');
+    const knowledgeDisplay = document.getElementById('knowledge-display');
+    const influenceDisplay = document.getElementById('influence-display');
+    
+    // 基础属性
+    grid.innerHTML = `
+        <div class="status-row">
+            <span class="status-label">理性</span>
+            <div class="bar">
+                ${Array(5).fill(0).map((_, i) => 
+                    `<div class="bar-block ${i < GS.sanity ? 'filled' : ''}"></div>`
+                ).join('')}
+            </div>
+        </div>
+        <div class="status-row">
+            <span class="status-label">意志</span>
+            <div class="bar">
+                ${Array(5).fill(0).map((_, i) => 
+                    `<div class="bar-block ${i < GS.passion ? 'filled' : ''}"></div>`
+                ).join('')}
+            </div>
+        </div>
+        <div class="status-row">
+            <span class="status-label">生命力</span>
+            <div class="bar">
+                ${Array(5).fill(0).map((_, i) => 
+                    `<div class="bar-block ${i < GS.health ? 'filled' : ''}"></div>`
+                ).join('')}
+            </div>
+        </div>
+        <div class="status-row">
+            <span class="status-label">资金</span>
+            <span class="status-val">${GS.funds}克朗</span>
+        </div>
+        <div class="status-row">
+            <span class="status-label">迷狂</span>
+            <div class="bar">
+                ${Array(3).fill(0).map((_, i) => 
+                    `<div class="bar-block ${i < GS.fascination ? 'filled danger' : ''}"></div>`
+                ).join('')}
+            </div>
+        </div>
+        <div class="status-row">
+            <span class="status-label">恐惧</span>
+            <div class="bar">
+                ${Array(3).fill(0).map((_, i) => 
+                    `<div class="bar-block ${i < GS.dread ? 'filled danger' : ''}"></div>`
+                ).join('')}
+            </div>
+        </div>
+        <div class="status-row">
+            <span class="status-label">时间</span>
+            <span class="status-val">${GS.year}年 ${GS.season}${GS.seasonDay}日 ${GS.isMorning ? '上午' : '下午'}</span>
+        </div>
+        <div class="status-row">
+            <span class="status-label">职业</span>
+            <span class="status-val">${GS.profession || '无'}</span>
+        </div>
+    `;
+    
+    // 知识显示
+    const knowledgeEntries = Object.entries(GS.knowledge);
+    if (knowledgeEntries.length > 0) {
+        knowledgeDisplay.innerHTML = `<strong>知识:</strong> ` + 
+            knowledgeEntries.map(([root, level]) => 
+                `${root}${level}`
+            ).join(' ');
+    } else {
+        knowledgeDisplay.innerHTML = '<em>尚未获得知识</em>';
+    }
+    
+    // 影响显示
+    if (GS.influences.length > 0) {
+        influenceDisplay.innerHTML = `<strong>影响:</strong> ` + 
+            GS.influences.map(inf => 
+                `${inf.root}(${inf.days}天)`
+            ).join(' ');
+    } else {
+        influenceDisplay.innerHTML = '';
+    }
+}
+
+// 模态框管理
+function showModal(title, contentId) {
+    document.getElementById('modal-title').textContent = title;
+    document.querySelectorAll('#modal-content > div').forEach(el => {
+        el.style.display = 'none';
+    });
+    document.getElementById(contentId).style.display = 'block';
+    document.getElementById('modal-overlay').classList.add('show');
+    
+    // 移动端优化：防止背景滚动
+    document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+    if (e && e.target !== e.currentTarget) return;
+    document.getElementById('modal-overlay').classList.remove('show');
+    document.body.style.overflow = '';
+}
+
+// API设置
+function showSettings() {
+    document.getElementById('api-key-input').value = APIConfig.apiKey;
+    document.getElementById('api-base-input').value = APIConfig.apiBase;
+    document.getElementById('model-input').value = APIConfig.model;
+    showModal('API配置', 'settings-content');
+    
+    // 移动端优化：聚焦输入框
+    setTimeout(() => {
+        const input = document.getElementById('api-key-input');
+        input.focus();
+        // 移动端可能需要滚动到输入框
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 300);
+}
+
+function saveSettings() {
+    APIConfig.apiKey = document.getElementById('api-key-input').value.trim();
+    APIConfig.apiBase = document.getElementById('api-base-input').value.trim() || 'https://api.deepseek.com';
+    APIConfig.model = document.getElementById('model-input').value.trim() || 'deepseek-chat';
+    
+    if (!APIConfig.apiKey) {
+        alert('请输入API密钥');
+        return;
+    }
+    
+    try {
+        localStorage.setItem('eif_api_config', JSON.stringify(APIConfig));
+        closeModal();
+        alert('设置已保存');
+        
+        // 如果游戏未开始，提示开始游戏
+        if (!GS.origin) {
+            setTimeout(() => {
+                if (confirm('API配置已完成，是否开始新游戏？')) {
+                    showOriginSelect();
+                }
+            }, 500);
+        }
+    } catch (e) {
+        alert('保存失败: ' + e.message);
+    }
+}
+
+function loadSettings() {
+    try {
+        const saved = localStorage.getItem('eif_api_config');
+        if (saved) {
+            const config = JSON.parse(saved);
+            APIConfig = { ...APIConfig, ...config };
+        }
+    } catch (e) {
+        console.warn('加载设置失败:', e);
+    }
+}
+
+// 游戏开始
+function startGame() {
+    if (!APIConfig.apiKey) {
+        showSettings();
+        return;
+    }
+    
+    showOriginSelect();
+}
+
+function showOriginSelect() {
+    const origins = [
+        {
+            id: 'scholar',
+            name: '学者',
+            flavor: '你在大学图书馆的尘埃中发现了那本蓝皮书。',
+            stats: '理性4 意志2 生命力2 资金3',
+            profession: '大学助理'
+        },
+        {
+            id: 'veteran',
+            name: '退伍兵',
+            flavor: '战争结束后，你在卑尔根码头做装卸工，那箱遗物是你的战友留下的。',
+            stats: '理性2 意志3 生命力4 资金2',
+            profession: '码头工人'
+        },
+        {
+            id: 'painter',
+            name: '画家',
+            flavor: '你在北方的峡湾写生时，风暴将一页发光的羊皮纸吹到你的画架上。',
+            stats: '理性2 意志4 生命力2 资金3',
+            profession: '画廊助理'
+        },
+        {
+            id: 'apprentice',
+            name: '古董商学徒',
+            flavor: '你的师傅莫腾·哈尔沃森从一次拍卖中带回了那本蓝皮书，让你清理它。',
+            stats: '理性3 意志2 生命力2 资金4',
+            profession: '古董商助手'
+        }
+    ];
+    
+    const list = document.getElementById('origin-list');
+    list.innerHTML = origins.map((origin, idx) => `
+        <div class="origin-card" onclick="selectOrigin('${origin.id}')" style="min-height:120px;padding:16px;touch-action:manipulation">
+            <div class="oc-num">${idx + 1}</div>
+            <div class="oc-name">${origin.name}</div>
+            <div class="oc-flavor">${origin.flavor}</div>
+            <div class="oc-stats">${origin.stats}<br>起始职业: ${origin.profession}</div>
+        </div>
+    `).join('');
+    
+    showModal('选择起源', 'origin-select-content');
+}
+
+function selectOrigin(originId) {
+    const origins = {
+        scholar: { sanity: 4, passion: 2, health: 2, funds: 3, profession: '大学助理' },
+        veteran: { sanity: 2, passion: 3, health: 4, funds: 2, profession: '码头工人' },
+        painter: { sanity: 2, passion: 4, health: 2, funds: 3, profession: '画廊助理' },
+        apprentice: { sanity: 3, passion: 2, health: 2, funds: 4, profession: '古董商助手' }
+    };
+    
+    const origin = origins[originId];
+    if (!origin) return;
+    
+    GS.origin = originId;
+    GS.sanity = origin.sanity;
+    GS.passion = origin.passion;
+    GS.health = origin.health;
+    GS.funds = origin.funds;
+    GS.profession = origin.profession;
+    
+    // 初始化NPC关系
+    GS.npcRelations = {
+        '莫腾·哈尔沃森': { relation: '友善', trust: 3 },
+        '阿斯特丽德·林奎斯特教授': { relation: '初识', trust: 1 }
+    };
+    
+    closeModal();
+    switchMod('story');
+    document.getElementById('status-panel').style.display = 'block';
+    
+    // 发送初始故事
+    sendInitialStory();
+}
+
+async function sendInitialStory() {
+    const systemPrompt = `你是一个基于1920年代北欧神秘主义背景的文本冒险游戏主持人。玩家刚刚选择了起源，请生成开场故事。
+
+游戏系统：
+- 九大知识根源：霜(ᛁ)、炉(ᚲ)、棘(ᚦ)、潮(ᛚ)、鼓(ᛒ)、蛾(ᛗ)、辉(ᛋ)、匙(ᛈ)、痕(ᛟ)
+- 属性：理性、意志、生命力、资金、迷狂、恐惧、恶名、罪证
+- 时间：${GS.year}年 ${GS.season}季 ${GS.seasonDay}日 ${GS.isMorning ? '上午' : '下午'}
+
+玩家起源：${GS.origin}
+当前属性：理性${GS.sanity} 意志${GS.passion} 生命力${GS.health} 资金${GS.funds}克朗
+
+请生成开场叙事（≤600字），然后提供3个行动选项。格式如下：
+
+叙事文本...
+
+\`\`\`json
+{
+    "state_changes": {
+        "new_knowledge": ["ᛁ2"],
+        "new_influences": [{"root": "ᛁ", "days": 3}]
+    },
+    "action_options": [
+        {"id": "study_book", "icon": "📖", "text": "仔细研读蓝皮书"},
+        {"id": "visit_morten", "icon": "🏪", "text": "拜访莫腾·哈尔沃森"},
+        {"id": "rest", "icon": "🛌", "text": "在住处休息"}
+    ]
+}
+\`\`\``;
+
+    await callAI(systemPrompt, '', true);
+}
+
+// AI调用
+async function callAI(systemPrompt, userInput, isInitial = false) {
+    if (!APIConfig.apiKey) {
+        alert('请先配置API密钥');
+        showSettings();
+        return;
+    }
+    
+    if (isTyping) return;
+    
+    const sendBtn = document.getElementById('send-btn');
+    const typingInd = document.getElementById('typing-ind');
+    
+    isTyping = true;
+    sendBtn.disabled = true;
+    typingInd.style.display = 'block';
+    
+    try {
+        const messages = [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userInput }
+        ];
+        
+        const response = await fetch(`${APIConfig.apiBase}/chat/completions`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${APIConfig.apiKey}`
+            },
+            body: JSON.stringify({
+                model: APIConfig.model,
+                messages: messages,
+                stream: true,
+                max_tokens: 1000
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error(`API错误: ${response.status}`);
+        }
+        
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let fullResponse = '';
+        let buffer = '';
+        
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+            
+            for (const line of lines) {
+                if (line.startsWith('data: ')) {
+                    const data = line.slice(6);
+                    if (data === '[DONE]') continue;
+                    
+                    try {
+                        const parsed = JSON.parse(data);
+                        if (parsed.choices[0].delta.content) {
+                            fullResponse += parsed.choices[0].delta.content;
+                            
+                            // 实时更新显示
+                            if (!fullResponse.includes('json')) {
+                                updateStoryDisplay(fullResponse, isInitial);
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('解析流数据失败:', e);
+                    }
+                }
+            }
+        }
+        
+        // 处理完整响应
+        processAIResponse(fullResponse, isInitial);
+        
+    } catch (error) {
+        console.error('AI调用失败:', error);
+        addStoryMessage('系统', `连接失败: ${error.message}。请检查API配置。`, 'system-msg');
+        
+        // 提供备用选项
+        showFallbackOptions();
+    } finally {
+        isTyping = false;
+        sendBtn.disabled = false;
+        typingInd.style.display = 'none';
+    }
+}
+
+function processAIResponse(fullResponse, isInitial) {
+    // 分离叙事文本和JSON数据
+    const jsonMatch = fullResponse.match(/json\n([\s\S]*?)\n```/);
+    let narrative = fullResponse;
+    let jsonData = null;
+    
+    if (jsonMatch) {
+        narrative = fullResponse.substring(0, jsonMatch.index).trim();
+        try {
+            jsonData = JSON.parse(jsonMatch[1]);
+        } catch (e) {
+            console.error('JSON解析失败:', e);
+            jsonData = { state_changes: {}, action_options: [] };
+        }
+    } else {
+        // 尝试其他格式
+        const lastBrace = fullResponse.lastIndexOf('}');
+        const firstBrace = fullResponse.lastIndexOf('{', lastBrace);
+        if (firstBrace !== -1 && lastBrace !== -1) {
+            try {
+                jsonData = JSON.parse(fullResponse.substring(firstBrace, lastBrace + 1));
+                narrative = fullResponse.substring(0, firstBrace).trim();
+            } catch (e) {
+                jsonData = { state_changes: {}, action_options: [] };
+            }
+        } else {
+            jsonData = { state_changes: {}, action_options: [] };
+        }
+    }
+    
+    // 添加叙事消息
+    if (narrative.trim()) {
+        addStoryMessage('GM', narrative, 'gm');
+    }
+    
+    // 应用状态变更
+    if (jsonData.state_changes) {
+        applyStateChanges(jsonData.state_changes);
+    }
+    
+    // 显示行动选项
+    if (jsonData.action_options && jsonData.action_options.length > 0) {
+        showActionOptions(jsonData.action_options);
+    } else {
+        showFallbackOptions();
+    }
+    
+    // 如果不是初始故事，推进时间
+    if (!isInitial) {
+        tickAction();
+    }
+    
+    // 更新状态显示
+    renderStatusPanel();
+    saveGameState();
+}
+
+function applyStateChanges(changes) {
+    // 处理属性变化
+    const attrs = ['sanity', 'passion', 'health', 'funds', 'fascination', 'dread', 'notoriety', 'evidence'];
+    attrs.forEach(attr => {
+        if (changes[`${attr}_delta`] !== undefined) {
+            GS[attr] = Math.max(0, Math.min(5, GS[attr] + changes[`${attr}_delta`]));
+        }
+    });
+    
+    // 处理新知识
+    if (changes.new_knowledge && Array.isArray(changes.new_knowledge)) {
+        changes.new_knowledge.forEach(knowledgeStr => {
+            const match = knowledgeStr.match(/^([ᛁᚲᚦᛚᛒᛗᛋᛈᛟ])(\d+)$/);
+            if (match) {
+                const root = match[1];
+                const level = parseInt(match[2]);
+                if (!GS.knowledge[root] || GS.knowledge[root] < level) {
+                    GS.knowledge[root] = level;
+                }
+            }
+        });
+    }
+    
+    // 处理新影响
+    if (changes.new_influences && Array.isArray(changes.new_influences)) {
+        changes.new_influences.forEach(inf => {
+            if (inf.root && inf.days) {
+                GS.influences.push({
+                    root: inf.root,
+                    days: inf.days,
+                    addedAt: { year: GS.year, season: GS.season, seasonDay: GS.seasonDay }
+                });
+            }
+        });
+    }
+    
+    // 处理NPC更新
+    if (changes.npc_updates) {
+        Object.entries(changes.npc_updates).forEach(([npc, update]) => {
+            if (!GS.npcRelations[npc]) {
+                GS.npcRelations[npc] = { relation: '陌生', trust: 0 };
+            }
+            if (update.relation) GS.npcRelations[npc].relation = update.relation;
+            if (update.trust_delta) GS.npcRelations[npc].trust += update.trust_delta;
+        });
+    }
+    
+    // 处理自定义更新
+    if (changes.custom_updates) {
+        Object.assign(GS.custom, changes.custom_updates);
+    }
+}
+
+function showActionOptions(options) {
+    const area = document.getElementById('action-options-area');
+    area.innerHTML = '<div class="ao-label">选择行动</div>' +
+        options.map(opt => `
+            <button class="action-opt-btn" onclick="selectAction('${opt.id}')" style="min-height:60px;padding:14px 18px;touch-action:manipulation">
+                <span style="font-size:18px;margin-right:10px">${opt.icon}</span>
+                ${opt.text}
+            </button>
+        `).join('');
+}
+
+function showFallbackOptions() {
+    const options = [
+        { id: 'rest', icon: '🛌', text: '休息恢复' },
+        { id: 'work', icon: '💼', text: '去工作' },
+        { id: 'study', icon: '📖', text: '研读书籍' }
+    ];
+    showActionOptions(options);
+}
+
+function selectAction(actionId) {
+    const systemPrompt = `继续游戏叙事。玩家选择了行动: ${actionId}
+
+当前游戏状态:
+- 属性: 理性${GS.sanity}/5 意志${GS.passion}/5 生命力${GS.health}/5 资金${GS.funds}克朗
+- 知识: ${Object.entries(GS.knowledge).map(([r,l]) => `${r}${l}`).join(' ') || '无'}
+- 影响: ${GS.influences.map(i => `${i.root}(${i.days}天)`).join(' ') || '无'}
+- 时间: ${GS.year}年 ${GS.season}季 ${GS.seasonDay}日 ${GS.isMorning ? '上午' : '下午'}
+- 职业: ${GS.profession}
+
+请生成这次行动的结果叙事（≤400字），然后提供新的行动选项。格式如下：
+
+叙事文本...
+
+\`\`\`json
+{
+    "state_changes": {
+        // 可选属性变化
+    },
+    "action_options": [
+        {"id": "next1", "icon": "📖", "text": "行动描述1"},
+        {"id": "next2", "icon": "🏪", "text": "行动描述2"},
+        {"id": "next3", "icon": "🛌", "text": "行动描述3"}
+    ]
+}
+\`\`\``;
+
+    callAI(systemPrompt, `执行行动: ${actionId}`);
+}
+
+// 故事显示
+function addStoryMessage(speaker, text, type = 'gm') {
+    const output = document.getElementById('story-output');
+    const msg = document.createElement('div');
+    msg.className = `story-msg ${type}`;
+    msg.innerHTML = `
+        <div class="msg-label">${speaker}</div>
+        <div class="msg-text">${escapeHtml(text)}</div>
+    `;
+    output.appendChild(msg);
+    output.scrollTop = output.scrollHeight;
+}
+
+function updateStoryDisplay(partialText, isInitial) {
+    const output = document.getElementById('story-output');
+    const lastMsg = output.lastElementChild;
+    
+    if (!lastMsg || !lastMsg.classList.contains('gm') || isInitial) {
+        addStoryMessage('GM', partialText, 'gm');
+    } else {
+        lastMsg.querySelector('.msg-text').textContent = partialText;
+    }
+    
+    output.scrollTop = output.scrollHeight;
+}
+
+// 玩家输入
+function sendMessage() {
+    const input = document.getElementById('player-input');
+    const text = input.value.trim();
+    
+    if (!text) return;
+    
+    // 处理特殊命令
+    if (text === '存档' || text === '保存') {
+        saveGameState();
+        addStoryMessage('系统', '游戏进度已保存。', 'system-msg');
+        input.value = '';
+        return;
+    }
+    
+    if (text === '读档' || text === '加载') {
+        loadGameState();
+        addStoryMessage('系统', '游戏进度已加载。', 'system-msg');
+        input.value = '';
+        return;
+    }
+    
+    // 添加玩家消息
+    addStoryMessage('你', text, 'player');
+    
+    // 调用AI
+    const systemPrompt = `回应玩家的自由行动。
+
+当前游戏状态:
+- 属性: 理性${GS.sanity}/5 意志${GS.passion}/5 生命力${GS.health}/5 资金${GS.funds}克朗
+- 知识: ${Object.entries(GS.knowledge).map(([r,l]) => `${r}${l}`).join(' ') || '无'}
+- 影响: ${GS.influences.map(i => `${i.root}(${i.days}天)`).join(' ') || '无'}
+- 时间: ${GS.year}年 ${GS.season}季 ${GS.seasonDay}日 ${GS.isMorning ? '上午' : '下午'}
+- 职业: ${GS.profession}
+
+玩家行动: ${text}
+
+请生成叙事回应（≤400字），然后提供新的行动选项。格式如下：
+
+叙事文本...
+
+\`\`\`json
+{
+    "state_changes": {
+        // 可选属性变化
+    },
+    "action_options": [
+        {"id": "next1", "icon": "📖", "text": "行动描述1"},
+        {"id": "next2", "icon": "🏪", "text": "行动描述2"},
+        {"id": "next3", "icon": "🛌", "text": "行动描述3"}
+    ]
+}
+\`\`\``;
+    
+    callAI(systemPrompt, text);
+    input.value = '';
+}
+
+// 时间推进
+function tickAction() {
+    GS.actionCount++;
+    
+    // 每两次行动推进半天
+    if (GS.actionCount % 2 === 0) {
+        advanceDay();
+    } else {
+        GS.isMorning = !GS.isMorning;
+    }
+    
+    // 衰减影响
+    decayInfluences();
+}
+
+function advanceDay() {
+    GS.seasonDay++;
+    const seasonInfo = SEASONS[GS.season];
+    
+    if (GS.seasonDay > seasonInfo.days) {
+        GS.seasonDay = 1;
+        const seasons = Object.keys(SEASONS);
+        const currentIndex = seasons.indexOf(GS.season);
+        GS.season = seasons[(currentIndex + 1) % seasons.length];
+        
+        // 进入新年
+        if (GS.season === '春') {
+            GS.year++;
+        }
+    }
+    
+    GS.isMorning = true;
+}
+
+function decayInfluences() {
+    GS.influences = GS.influences.filter(inf => {
+        inf.days--;
+        if (inf.days <= 0) {
+            // 影响消失的效果
+            if (inf.root === 'ᛁ') { // 霜
+                GS.dread = Math.max(0, GS.dread - 1);
+            } else if (inf.root === 'ᛋ') { // 辉
+                GS.fascination = Math.max(0, GS.fascination - 1);
+            }
+            return false;
+        }
+        return true;
+    });
+}
+
+// 外出模块
+function renderVenture() {
+    const grid = document.getElementById('venture-grid');
+    const detail = document.getElementById('venture-detail');
+    
+    const ventures = [
+        {
+            id: 'work',
+            icon: '💼',
+            title: '工作',
+            desc: `作为${GS.profession}赚取收入。`,
+            action: () => doWork()
+        },
+        {
+            id: 'talk',
+            icon: '💬',
+            title: '交谈',
+            desc: '与认识的人交谈。',
+            action: () => showTalkOptions()
+        },
+        {
+            id: 'recruit',
+            icon: '👥',
+            title: '招募',
+            desc: '寻找潜在的信徒。',
+            action: () => doRecruit()
+        },
+        {
+            id: 'buy_book',
+            icon: '📚',
+            title: '购买书籍',
+            desc: '拜访莫腾的古董店。',
+            action: () => buyBook()
+        }
+    ];
+    
+    grid.innerHTML = ventures.map(v => `
+        <div class="venture-card" onclick="${v.action.name}()" style="min-height:120px;touch-action:manipulation">
+            <div class="vc-icon">${v.icon}</div>
+            <div class="vc-title">${v.title}</div>
+            <div class="vc-desc">${v.desc}</div>
+        </div>
+    `).join('');
+    
+    detail.textContent = '选择一个去处。';
+}
+
+function doWork() {
+    const incomes = {
+        '大学助理': 3,
+        '码头工人': 2,
+        '画廊助理': 2,
+        '古董商助手': 2
+    };
+    
+    const income = incomes[GS.profession] || 2;
+    GS.funds += income;
+    GS.passion = Math.max(0, GS.passion - 1);
+    
+    addStoryMessage('系统', `你完成了${GS.profession}的工作，获得${income}克朗。意志-1。`, 'system-msg');
+    tickAction();
+    renderStatusPanel();
+    saveGameState();
+}
+
+// 其他模块的渲染函数（简化版）
+function renderOrder() {
+    const content = document.getElementById('order-content');
+    if (!GS.orderCreated) {
+        content.innerHTML = `
+            <div class="order-empty">
+                <div style="font-size:24px;margin-bottom:12px">ᛗ</div>
+                <div style="margin-bottom:12px">尚未建立教团</div>
+                <button class="btn" onclick="createOrder()" style="min-height:44px;padding:12px 24px">建立教团</button>
+            </div>
+        `;
+    } else {
+        content.innerHTML = `
+            <div class="section-title"><span class="st-rune">ᛗ</span>教团成员</div>
+            ${GS.orderMembers.map(member => `
+                <div class="follower-card">
+                    <div class="follower-avatar">${member.icon}</div>
+                    <div class="follower-info">
+                        <div class="follower-name">${member.name}</div>
+                        <div class="follower-rank">${member.rank}</div>
+                    </div>
+                </div>
+            `).join('')}
+        `;
+    }
+}
+
+function createOrder() {
+    // 检查知识等级
+    const totalKnowledge = Object.values(GS.knowledge).reduce((sum, lvl) => sum + lvl, 0);
+    if (totalKnowledge < 6) {
+        addStoryMessage('系统', '需要至少6级知识才能建立教团。', 'system-msg');
+        return;
+    }
+    
+    GS.orderCreated = true;
+    GS.orderMembers = [
+        { name: '第一个追随者', rank: '相识', icon: '👤' }
+    ];
+    
+    addStoryMessage('系统', '你建立了秘密教团，第一个追随者加入了。', 'system-msg');
+    renderOrder();
+    saveGameState();
+}
+
+function renderYggdrasil() {
+    const tree = document.getElementById('tree-display');
+    const layers = [
+        { name: '根域·泉', realm: '尼福尔海姆', status: GS.currentTreeLayer >= 0 ? '已到达' : '未到达', locked: false },
+        { name: '根门·蛇', realm: '尼德霍格', status: GS.currentTreeLayer >= 1 ? '已到达' : '未到达', locked: GS.currentTreeLayer < 0 },
+        { name: '干门·鹿', realm: '米德加德', status: GS.currentTreeLayer >= 2 ? '已到达' : '未到达', locked: GS.currentTreeLayer < 1 },
+        { name: '枝门·鹰', realm: '阿斯加德', status: GS.currentTreeLayer >= 3 ? '已到达' : '未到达', locked: GS.currentTreeLayer < 2 },
+        { name: '冠门·隼', realm: '瓦尔哈拉', status: GS.currentTreeLayer >= 4 ? '已到达' : '未到达', locked: GS.currentTreeLayer < 3 },
+        { name: '顶·荣光', realm: '金伦加', status: GS.currentTreeLayer >= 5 ? '已到达' : '未到达', locked: GS.currentTreeLayer < 4 }
+    ];
+    
+    tree.innerHTML = layers.map((layer, idx) => `
+        ${idx > 0 ? '<div class="tree-connector"></div>' : ''}
+        <div class="tree-layer ${layer.locked ? 'locked' : ''} ${GS.currentTreeLayer === idx ? 'current' : ''}">
+            <div class="tl-name">${layer.name}</div>
+            <div class="tl-realm">${layer.realm}</div>
+            <div class="tl-status">${layer.status}</div>
+        </div>
+    `).join('');
+}
+
+function doDream() {
+    if (GS.passion < 1) {
+        addStoryMessage('系统', '意志不足，无法入梦。', 'system-msg');
+        return;
+    }
+    
+    GS.passion--;
+    GS.currentTreeLayer = Math.min(5, GS.currentTreeLayer + 1);
+    
+    const log = document.getElementById('dream-log');
+    log.innerHTML = `<div class="story-msg gm">你攀升到了世界树的第${GS.currentTreeLayer + 1}层。</div>` + log.innerHTML;
+    
+    tickAction();
+    renderYggdrasil();
+    renderStatusPanel();
+    saveGameState();
+}
+
+function renderExplore() {
+    const content = document.getElementById('explore-content');
+    if (GS.discoveredSites.length === 0) {
+        content.innerHTML = `
+            <div class="order-empty">
+                <div style="font-size:24px;margin-bottom:12px">ᛏ</div>
+                <div style="margin-bottom:12px">尚未发现任何遗址</div>
+                <button class="btn" onclick="discoverSite()" style="min-height:44px;padding:12px 24px">探索城市</button>
+            </div>
+        `;
+    } else {
+        content.innerHTML = `
+            <div class="section-title"><span class="st-rune">ᛏ</span>已发现遗址</div>
+            ${GS.discoveredSites.map(site => `
+                <div class="site-card">
+                    <div class="sc-name">${site.name}</div>
+                    <div class="sc-level">危险等级: ${site.level}</div>
+                    <div class="sc-desc">${site.desc}</div>
+                    <button class="btn btn-sm" onclick="expeditionTo('${site.name}')" style="margin-top:8px;min-height:36px">远征</button>
+                </div>
+            `).join('')}
+        `;
+    }
+}
+
+function discoverSite() {
+    if (GS.funds < 2) {
+        addStoryMessage('系统', '资金不足，无法探索。', 'system-msg');
+        return;
+    }
+    
+    GS.funds -= 2;
+    const sites = [
+        { name: '老教堂地下室', level: '低', desc: '传闻有奇怪的仪式痕迹。' },
+        { name: '峡湾岩画洞穴', level: '中', desc: '古老的萨满绘画。' },
+        { name: '废弃气象站', level: '高', desc: '无线电接收器捕捉到异常信号。' }
+    ];
+    
+    const site = sites[Math.floor(Math.random() * sites.length)];
+    if (!GS.discoveredSites.find(s => s.name === site.name)) {
+        GS.discoveredSites.push(site);
+    }
+    
+    addStoryMessage('系统', `你发现了: ${site.name} (${site.level}危险)`, 'system-msg');
+    renderExplore();
+    tickAction();
+    renderStatusPanel();
+    saveGameState();
+}
+
+function expeditionTo(siteName) {
+    const site = GS.discoveredSites.find(s => s.name === siteName);
+    if (!site) return;
+    
+    if (GS.health < 1 || GS.funds < 2) {
+        addStoryMessage('系统', '生命力或资金不足，无法远征。', 'system-msg');
+        return;
+    }
+    
+    GS.health--;
+    GS.funds -= 2;
+    
+    // 随机获得知识
+    const roots = ['ᛁ', 'ᚲ', 'ᚦ', 'ᛚ', 'ᛒ', 'ᛗ', 'ᛋ', 'ᛈ', 'ᛟ'];
+    const root = roots[Math.floor(Math.random() * roots.length)];
+    const level = 2 + Math.floor(Math.random() * 3);
+    
+    if (!GS.knowledge[root] || GS.knowledge[root] < level) {
+        GS.knowledge[root] = level;
+    }
+    
+    addStoryMessage('系统', `你对${siteName}的远征获得了知识: ${root}${level}`, 'system-msg');
+    tickAction();
+    renderStatusPanel();
+    saveGameState();
+}
+
+function renderHaven() {
+    const content = document.getElementById('haven-content');
+    content.innerHTML = `
+        <div class="section-title"><span class="st-rune">ᚲ</span>据点设施</div>
+        <div class="venture-grid">
+            <div class="venture-card" onclick="doRest()" style="min-height:120px;touch-action:manipulation">
+                <div class="vc-icon">🛌</div>
+                <div class="vc-title">休息</div>
+                <div class="vc-desc">恢复生命力。</div>
+            </div>
+            <div class="venture-card" onclick="doMeditate()" style="min-height:120px;touch-action:manipulation">
+                <div class="vc-icon">🧘</div>
+                <div class="vc-title">冥想</div>
+                <div class="vc-desc">恢复意志。</div>
+            </div>
+            <div class="venture-card" onclick="studyBook()" style="min-height:120px;touch-action:manipulation">
+                <div class="vc-icon">📖</div>
+                <div class="vc-title">研读书籍</div>
+                <div class="vc-desc">提升知识等级。</div>
+            </div>
+            <div class="venture-card" onclick="showInventory()" style="min-height:120px;touch-action:manipulation">
+                <div class="vc-icon">📦</div>
+                <div class="vc-title">储物柜</div>
+                <div class="vc-desc">查看物品。</div>
+            </div>
+        </div>
+    `;
+}
+
+function doRest() {
+    GS.health = Math.min(5, GS.health + 1);
+    addStoryMessage('系统', '休息后，生命力+1。', 'system-msg');
+    tickAction();
+    renderStatusPanel();
+    saveGameState();
+}
+
+function doMeditate() {
+    GS.passion = Math.min(5, GS.passion + 1);
+    addStoryMessage('系统', '冥想后，意志+1。', 'system-msg');
+    tickAction();
+    renderStatusPanel();
+    saveGameState();
+}
+
+function studyBook() {
+    if (Object.keys(GS.knowledge).length === 0) {
+        addStoryMessage('系统', '没有可研读的知识。', 'system-msg');
+        return;
+    }
+    
+    // 随机提升一个已有知识
+    const roots = Object.keys(GS.knowledge);
+    const root = roots[Math.floor(Math.random() * roots.length)];
+    const currentLevel = GS.knowledge[root];
+    
+    if (currentLevel < 14) {
+        const nextLevel = KNOWLEDGE_LEVELS.find(lvl => lvl > currentLevel) || 14;
+        GS.knowledge[root] = nextLevel;
+        addStoryMessage('系统', `研读后，${root}知识提升到${nextLevel}级。`, 'system-msg');
+    } else {
+        addStoryMessage('系统', `${root}知识已达到最高等级。`, 'system-msg');
+    }
+    
+    tickAction();
+    renderStatusPanel();
+    saveGameState();
+}
+
+function showInventory() {
+    const content = document.getElementById('haven-content');
+    if (GS.inventory.length === 0) {
+        content.innerHTML = `
+            <div class="section-title"><span class="st-rune">📦</span>储物柜</div>
+            <div class="order-empty">
+                <div style="margin-bottom:12px">储物柜是空的</div>
+            </div>
+            <button class="btn" onclick="renderHaven()" style="min-height:44px;padding:12px 24px">返回</button>
+        `;
+    } else {
+        content.innerHTML = `
+            <div class="section-title"><span class="st-rune">📦</span>储物柜</div>
+            <div class="shelf">
+                ${GS.inventory.map(item => `
+                    <div class="shelf-item">
+                        <div class="si-name">${item.name}</div>
+                        <div class="si-type">${item.type}</div>
+                    </div>
+                `).join('')}
+            </div>
+            <button class="btn" onclick="renderHaven()" style="min-height:44px;padding:12px 24px;margin-top:16px">返回</button>
+        `;
+    }
+}
+
+function showTalkOptions() {
+    const npcs = Object.keys(GS.npcRelations);
+    if (npcs.length === 0) {
+        addStoryMessage('系统', '你还不认识任何人。', 'system-msg');
+        return;
+    }
+    
+    const content = document.getElementById('venture-detail');
+    content.innerHTML = `
+        <div class="section-title"><span class="st-rune">💬</span>选择交谈对象</div>
+        ${npcs.map(npc => {
+            const rel = GS.npcRelations[npc];
+            return `
+                <div class="npc-talk-card" onclick="talkToNPC('${npc}')" style="min-height:60px;touch-action:manipulation">
+                    <div style="font-weight:600">${npc}</div>
+                    <div style="font-size:11px;color:var(--text-dim)">关系: ${rel.relation} | 信任: ${rel.trust}</div>
+                </div>
+            `;
+        }).join('')}
+    `;
+}
+
+function talkToNPC(npcName) {
+    const systemPrompt = `玩家与NPC交谈。
+
+NPC: ${npcName}
+当前关系: ${GS.npcRelations[npcName].relation}
+信任度: ${GS.npcRelations[npcName].trust}
+
+玩家属性: 理性${GS.sanity} 意志${GS.passion} 生命力${GS.health}
+玩家知识: ${Object.entries(GS.knowledge).map(([r,l]) => `${r}${l}`).join(' ') || '无'}
+
+请生成NPC的回应对话（≤300字），然后更新关系。格式如下：
+
+对话文本...
+
+\`\`\`json
+{
+    "state_changes": {
+        "npc_updates": {
+            "${npcName}": {
+                "trust_delta": 1
+            }
+        }
+    },
+    "action_options": [
+        {"id": "continue_talk", "icon": "💬", "text": "继续交谈"},
+        {"id": "ask_favor", "icon": "🤝", "text": "请求帮助"},
+        {"id": "leave", "icon": "🚪", "text": "离开"}
+    ]
+}
+\`\`\``;
+    
+    callAI(systemPrompt, `与${npcName}交谈`);
+}
+
+function doRecruit() {
+    if (GS.notoriety > 2) {
+        addStoryMessage('系统', '恶名太高，难以招募新成员。', 'system-msg');
+        return;
+    }
+    
+    const success = Math.random() > 0.5;
+    if (success) {
+        GS.orderMembers.push({
+            name: '新追随者',
+            rank: '相识',
+            icon: '👤'
+        });
+        addStoryMessage('系统', '你成功招募了一名新追随者。', 'system-msg');
+    } else {
+        GS.notoriety++;
+        addStoryMessage('系统', '招募失败，引起了注意。恶名+1。', 'system-msg');
+    }
+    
+    tickAction();
+    renderStatusPanel();
+    saveGameState();
+}
+
+function buyBook() {
+    if (GS.funds < 5) {
+        addStoryMessage('系统', '资金不足（需要5克朗）。', 'system-msg');
+        return;
+    }
+    
+    GS.funds -= 5;
+    const books = [
+        { name: '北欧符文考', type: '研究书籍', effect: '随机获得一个知识' },
+        { name: '神秘学笔记', type: '手稿', effect: '理性+1' },
+        { name: '古老地图', type: '探索工具', effect: '发现一个遗址' }
+    ];
+    
+    const book = books[Math.floor(Math.random() * books.length)];
+    GS.inventory.push(book);
+    
+    // 应用效果
+    if (book.effect === '随机获得一个知识') {
+        const roots = ['ᛁ', 'ᚲ', 'ᚦ', 'ᛚ', 'ᛒ', 'ᛗ', 'ᛋ', 'ᛈ', 'ᛟ'];
+        const root = roots[Math.floor(Math.random() * roots.length)];
+        if (!GS.knowledge[root]) {
+            GS.knowledge[root] = 2;
+        }
+    } else if (book.effect === '理性+1') {
+        GS.sanity = Math.min(5, GS.sanity + 1);
+    } else if (book.effect === '发现一个遗址') {
+        const sites = [
+            { name: '古老墓地', level: '中', desc: '墓碑上有奇怪的符号。' },
+            { name: '森林石阵', level: '低', desc: '排列成圆形的巨石。' }
+        ];
+        const site = sites[Math.floor(Math.random() * sites.length)];
+        if (!GS.discoveredSites.find(s => s.name === site.name)) {
+            GS.discoveredSites.push(site);
+        }
+    }
+    
+    addStoryMessage('系统', `你购买了《${book.name}》：${book.effect}`, 'system-msg');
+    tickAction();
+    renderStatusPanel();
+    saveGameState();
+}
+
+// 存档管理
+function saveGameState() {
+    try {
+        const saveData = {
+            GS: GS,
+            timestamp: new Date().toISOString()
+        };
+        localStorage.setItem('eif_save', JSON.stringify(saveData));
+    } catch (e) {
+        console.error('存档失败:', e);
+    }
+}
+
+function loadGameState() {
+    try {
+        const saved = localStorage.getItem('eif_save');
+        if (saved) {
+            const saveData = JSON.parse(saved);
+            GS = { ...GS, ...saveData.GS };
+            
+            // 显示状态面板
+            if (GS.origin) {
+                document.getElementById('status-panel').style.display = 'block';
+                switchMod('story');
+            }
+            
+            renderStatusPanel();
+            addStoryMessage('系统', '游戏进度已加载。', 'system-msg');
+        } else {
+            addStoryMessage('系统', '没有找到存档。', 'system-msg');
+        }
+    } catch (e) {
+        console.error('读档失败:', e);
+        addStoryMessage('系统', '读档失败。', 'system-msg');
+    }
+}
+
+function loadSaveFromInput() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.style.display = 'none';
+    
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const saveData = JSON.parse(event.target.result);
+                GS = { ...GS, ...saveData.GS };
+                
+                if (GS.origin) {
+                    document.getElementById('status-panel').style.display = 'block';
+                    switchMod('story');
+                }
+                
+                renderStatusPanel();
+                addStoryMessage('系统', '存档已导入。', 'system-msg');
+                saveGameState();
+            } catch (error) {
+                alert('导入失败: ' + error.message);
+            }
+        };
+        reader.readAsText(file);
+    };
+    
+    document.body.appendChild(input);
+    input.click();
+    document.body.removeChild(input);
+}
+
+// 工具函数
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function updateHeaderQuote() {
+    const quotes = [
+        "霜在玻璃上生长，如同知识在脑海中蔓延。",
+        "每一个符文都是一扇门，每一扇门后都是一个世界。",
+        "卑尔根的雾气中，回响着古老的低语。",
+        "世界树的根须穿透现实，连接着九大领域。"
+    ];
+    const quote = quotes[Math.floor(Math.random() * quotes.length)];
+    document.getElementById('header-quote').textContent = quote;
+}
+
+// 初始化
+window.onload = init;
+
+// 移动端优化：防止双击缩放
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (event) => {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 300) {
+        event.preventDefault();
+    }
+    lastTouchEnd = now;
+}, false);
+
+// 移动端优化：防止长按菜单
+document.addEventListener('contextmenu', (e) => {
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+        e.preventDefault();
+    }
+});
+
+// 移动端优化：输入框聚焦时调整视口
+document.addEventListener('focusin', (e) => {
+    if (e.target.matches('input, textarea')) {
+        setTimeout(() => {
+            e.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 300);
+    }
+});
+
+// 移动端优化：虚拟键盘关闭后恢复布局
+window.addEventListener('resize', () => {
+    // 检查是否是虚拟键盘引起的resize
+    if (document.activeElement && document.activeElement.matches('input, textarea')) {
+        setTimeout(() => {
+            document.activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+    }
+});
+</script>
+</body>
+</html>
+```

@@ -1,0 +1,3018 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<title>元老院之影 · Umbra Senatus</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<style>
+/* ═══════════════════════════════════════════════════
+   黑 金 配 色 体 系
+   ═══════════════════════════════════════════════════ */
+:root{
+  --bg-deep:#080808;--bg-mid:#141414;--bg-card:#1a1a1a;
+  --gold:#d4af37;--gold-bright:#e8c547;--gold-dim:#9a7b2e;
+  --gold-pale:#c9a962;--gold-glow:rgba(212,175,55,0.25);
+  --text:#f0ebe0;--text-dim:#8a7e6a;--text-muted:#5a5040;
+  --caesar:#6b8e5a;--pompey:#7a6a9e;--triumvir:#b8860b;
+  --egypt:#cd853f;--neutral:#3a3a3a;
+  --border:rgba(212,175,55,0.2);--border-bright:rgba(212,175,55,0.5);
+  --divider:rgba(212,175,55,0.12);--highlight:#ffc857;
+  --sea:#0c1018;--land:#1e1e1e;--coast:rgba(180,150,80,0.35);
+  --danger:#a04040;--success:#5a8a5a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:"Noto Serif SC","Source Han Serif SC","SimSun",serif;background:var(--bg-deep);color:var(--text);line-height:1.7}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 15% 5%,rgba(212,175,55,.06) 0%,transparent 50%),radial-gradient(ellipse at 85% 95%,rgba(212,175,55,.04) 0%,transparent 45%)}
+
+/* ═══ 全屏层级 ═══ */
+.screen{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;overflow:hidden}
+.screen.hidden{display:none}
+
+/* ═══════════════════════════════════════════════════
+   身 份 选 择 界 面
+   ═══════════════════════════════════════════════════ */
+#identityScreen{justify-content:flex-start;overflow-y:auto;padding:16px;background:var(--bg-deep)}
+.id-intro{max-width:700px;margin:0 auto 20px;text-align:center;color:var(--text-dim);font-size:13px;line-height:2}
+.id-intro p{margin-bottom:8px}
+.id-intro-prompt{color:var(--gold);font-size:15px;font-weight:600;margin-top:16px;letter-spacing:3px}
+.id-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;max-width:900px;margin:0 auto;padding-bottom:40px}
+.id-card{border:1px solid var(--border);border-radius:6px;padding:16px;background:var(--bg-card);cursor:pointer;transition:all .25s}
+.id-card:hover{border-color:var(--gold-dim);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.id-card.selected{border-color:var(--gold);box-shadow:0 0 20px var(--gold-glow),0 8px 24px rgba(0,0,0,.6)}
+.id-card-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.id-emoji{font-size:20px}
+.id-card-title{font-size:15px;font-weight:700;color:var(--gold)}
+.id-card-latin{font-size:10px;color:var(--text-muted);letter-spacing:2px;margin-bottom:8px;font-family:"Courier New",monospace}
+.id-card-desc{font-size:12px;color:var(--text-dim);line-height:1.7;margin-bottom:8px;min-height:40px}
+.id-card-tags{font-size:10px;color:var(--gold-dim);margin-bottom:6px}
+.id-card-stats{font-size:10px;color:var(--text-muted);font-family:"Courier New",monospace}
+
+/* ═══ 命名界面 ═══ */
+#namingScreen{display:none;justify-content:center;align-items:center;background:var(--bg-deep);padding:20px}
+.naming-box{max-width:440px;width:100%;text-align:center}
+.naming-identity{font-size:16px;color:var(--gold);letter-spacing:3px;margin-bottom:20px}
+.naming-prompt{font-size:14px;color:var(--text);margin-bottom:12px;line-height:1.8}
+.naming-hint{font-size:11px;color:var(--text-muted);margin-bottom:16px}
+.naming-input{width:100%;padding:14px 16px;border-radius:4px;font-size:15px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-family:inherit;text-align:center;margin-bottom:16px;transition:border-color .2s}
+.naming-input:focus{outline:none;border-color:var(--gold)}
+.naming-input::placeholder{color:var(--text-muted)}
+.naming-btn{width:100%;padding:14px;border-radius:4px;border:1px solid var(--gold-dim);background:transparent;color:var(--gold);font-size:14px;cursor:pointer;font-family:inherit;letter-spacing:3px;transition:all .2s;min-height:50px}
+.naming-btn:hover{background:var(--gold-glow)}
+
+/* ═══════════════════════════════════════════════════
+   游 戏 主 界 面
+   ═══════════════════════════════════════════════════ */
+#gameScreen{display:none;flex-direction:column;padding:6px 10px;gap:6px}
+
+/* ── 顶栏 ── */
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:4px;background:linear-gradient(180deg,var(--bg-mid),var(--bg-deep));border:1px solid var(--border);min-height:44px;flex-shrink:0}
+.top-title{font-size:14px;letter-spacing:5px;font-weight:700;color:var(--gold);white-space:nowrap}
+.top-round{font-family:"Courier New",monospace;font-size:10px;color:var(--text-dim);margin:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;text-align:center}
+.top-btns{display:flex;gap:4px}
+.icon-btn{width:34px;height:34px;border-radius:3px;border:1px solid var(--border-bright);background:transparent;color:var(--gold);font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:all .2s}
+.icon-btn:hover{background:var(--gold-glow);border-color:var(--gold)}
+.icon-btn:active{transform:scale(.95)}
+.icon-btn.active-toggle{background:var(--gold-glow);border-color:var(--gold)}
+
+/* ── 主内容 ── */
+.main{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;gap:6px}
+
+/* ── 地图 ── */
+.map-col{border-radius:4px;overflow:hidden;border:1px solid var(--border);background:radial-gradient(circle at 50% 30%,var(--bg-mid),var(--bg-deep));position:relative;flex-shrink:0;transition:max-height .35s ease,opacity .25s}
+.map-col.expanded{max-height:42vh;opacity:1}
+.map-col.collapsed{max-height:0;border:none;opacity:0;padding:0;overflow:hidden}
+.map-head{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;font-size:9px;color:var(--text-dim);border-bottom:1px solid var(--divider);letter-spacing:2px}
+.map-wrap{display:flex;align-items:center;justify-content:center;padding:4px;position:relative;height:35vh;max-height:35vh}
+.map-wrap svg{width:100%;height:100%;display:block}
+.region{transition:fill .3s,stroke-width .15s,stroke .2s,filter .2s;cursor:pointer}
+.region:hover{stroke-width:1.8 !important;stroke:rgba(255,255,255,.85) !important;filter:brightness(1.2)}
+.region.active{stroke-width:2 !important;stroke:var(--highlight) !important;filter:brightness(1.2) drop-shadow(0 0 6px var(--gold-glow))}
+.legend{position:absolute;left:6px;top:6px;background:rgba(8,8,8,.92);border-radius:3px;border:1px solid var(--border);padding:6px 8px;font-size:8px;color:var(--text-dim);max-width:38%;backdrop-filter:blur(4px)}
+.legend-title{font-size:7px;color:var(--gold-dim);margin-bottom:4px;letter-spacing:2px}
+.lg-row{display:flex;align-items:center;gap:4px;margin-bottom:2px;line-height:1.3}
+.lg-dot{width:10px;height:5px;border-radius:2px;flex-shrink:0}
+.mi{position:absolute;right:6px;bottom:6px;background:rgba(8,8,8,.92);border-radius:3px;border:1px solid var(--border);padding:4px 8px;font-size:8px;color:var(--text-dim);max-width:50%;text-align:right;backdrop-filter:blur(4px)}
+
+/* ── 故事区 ── */
+.story-col{flex:1;display:flex;flex-direction:column;border-radius:4px;overflow:hidden;border:1px solid var(--border);background:linear-gradient(180deg,var(--bg-mid),var(--bg-deep));min-height:0}
+.story-head{padding:5px 8px;font-size:9px;color:var(--text-dim);border-bottom:1px solid var(--divider);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;letter-spacing:2px}
+.time-tag{font-family:"Courier New",monospace;font-size:9px;color:var(--gold);padding:4px 8px;border-bottom:1px solid var(--divider);flex-shrink:0;background:rgba(212,175,55,.04);letter-spacing:1px}
+.narrative{flex:1;min-height:0;overflow-y:auto;padding:12px 14px;font-size:13px}
+.narrative p{margin:0 0 8px;text-indent:1.8em;line-height:1.85}
+.narrative::-webkit-scrollbar{width:3px}
+.narrative::-webkit-scrollbar-track{background:transparent}
+.narrative::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:2px}
+.loading-dots{color:var(--gold-dim);text-indent:0 !important;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* ── 选项区 ── */
+.options{flex-shrink:0;padding:8px 10px;border-top:1px solid var(--divider);max-height:40vh;overflow-y:auto;background:rgba(0,0,0,.25)}
+.opt{border-radius:3px;border:1px solid var(--border);padding:10px 12px;margin-bottom:6px;font-size:12.5px;line-height:1.55;background:var(--bg-card);cursor:pointer;transition:all .2s;min-height:46px;display:flex;align-items:flex-start;color:var(--text)}
+.opt:hover{border-color:var(--gold-dim);background:rgba(212,175,55,.06);transform:translateX(2px)}
+.opt:active{transform:translateX(1px) scale(.995)}
+.opt-key{color:var(--gold);font-weight:700;margin-right:5px;flex-shrink:0}
+.free-row{display:flex;gap:6px;margin-top:4px}
+.free-row input{flex:1;min-width:0;padding:10px 8px;border-radius:3px;font-size:12.5px;border:1px solid var(--border);background:var(--bg-deep);color:var(--text);font-family:inherit}
+.free-row input:focus{outline:none;border-color:var(--gold-dim)}
+.free-row input::placeholder{color:var(--text-muted)}
+.free-row button{padding:10px 12px;border-radius:3px;font-size:11px;border:1px solid var(--border-bright);background:transparent;color:var(--gold);cursor:pointer;white-space:nowrap;min-height:46px;font-family:inherit;transition:all .2s}
+.free-row button:hover{background:var(--gold-glow)}
+
+/* ═══ 辩论专用UI ═══ */
+.debate-panel{padding:4px 0}
+.debate-topic{font-size:13px;color:var(--gold);font-weight:600;margin-bottom:8px;padding:8px 10px;border:1px solid var(--border);border-radius:3px;background:rgba(212,175,55,.05)}
+.debate-speaker,.debate-stance{font-size:11px;color:var(--text-dim);margin-bottom:4px;padding-left:4px}
+.debate-strategies{margin-top:10px}
+.debate-strat{flex-direction:column !important;align-items:flex-start !important}
+.strat-label{font-size:12px;color:var(--gold-pale);font-weight:600;margin-bottom:2px}
+.strat-preview{font-size:11px;color:var(--text-dim);font-style:italic}
+
+/* ═══════════════════════════════════════════════════
+   模 态 框
+   ═══════════════════════════════════════════════════ */
+.overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(2,2,2,.88);align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)}
+.overlay.show{display:flex}
+.modal{width:100%;max-width:500px;max-height:85vh;overflow-y:auto;background:linear-gradient(180deg,var(--bg-mid),var(--bg-deep));border-radius:4px;border:1px solid var(--border-bright);padding:18px 20px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.8),0 0 30px var(--gold-glow)}
+.modal::-webkit-scrollbar{width:3px}
+.modal::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:2px}
+.modal-close{position:absolute;top:10px;right:12px;background:none;border:none;color:var(--text-dim);font-size:20px;cursor:pointer;width:32px;height:32px;display:flex;align-items:center;justify-content:center;transition:color .2s}
+.modal-close:hover{color:var(--gold)}
+.modal h3{font-size:14px;color:var(--gold);margin-bottom:14px;letter-spacing:3px;padding-bottom:8px;border-bottom:1px solid var(--divider)}
+.modal h4{font-size:11px;color:var(--gold-pale);margin:12px 0 6px;letter-spacing:2px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:11px}
+.stat-label{color:var(--text-dim);font-size:9px;letter-spacing:1px;margin-bottom:1px}
+.stat-val{font-family:"Courier New",monospace;color:var(--gold-bright);font-size:12px}
+.fbar-wrap{margin-bottom:8px}
+.fbar-top{display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);margin-bottom:3px}
+.fbar{height:5px;border-radius:999px;background:rgba(255,255,255,.05);overflow:hidden;border:1px solid rgba(255,255,255,.05)}
+.fbar-fill{height:100%;border-radius:inherit;transition:width .4s ease}
+
+/* ── NPC面板 ── */
+.npc-group-title{font-size:10px;color:var(--gold-dim);letter-spacing:2px;margin:10px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--divider)}
+.npc-row{display:flex;align-items:center;gap:6px;padding:5px 4px;font-size:11px;border-bottom:1px solid rgba(255,255,255,.03)}
+.npc-row.npc-dead{opacity:.45}
+.npc-name{font-weight:600;color:var(--text);min-width:70px}
+.npc-title{color:var(--text-muted);font-size:10px;flex:1}
+.npc-rel{font-size:10px;color:var(--gold-pale);text-align:right;min-width:40px}
+.npc-rom{font-size:10px;color:#c084fc;margin-left:4px}
+
+/* ── 成就面板 ── */
+.ach-row{display:flex;align-items:flex-start;gap:8px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.03)}
+.ach-row.ach-locked{opacity:.5}
+.ach-row.ach-unlocked{opacity:1}
+.ach-icon{font-size:16px;flex-shrink:0;margin-top:2px}
+.ach-info{flex:1;min-width:0}
+.ach-latin{font-size:11px;font-weight:600;color:var(--gold);font-family:"Courier New",monospace;letter-spacing:1px}
+.ach-name{font-size:11px;color:var(--text)}
+.ach-quote{font-size:10px;color:var(--text-dim);font-style:italic;margin-top:3px;line-height:1.5}
+.ach-cond{font-size:9px;color:var(--text-muted);margin-top:2px}
+.ach-badge{display:inline-block;font-size:9px;color:var(--gold);border:1px solid var(--border);border-radius:2px;padding:2px 6px;margin:2px 3px;font-family:"Courier New",monospace}
+
+/* ── API面板 ── */
+.api-field{margin-top:10px}
+.api-field label{display:block;font-size:9px;color:var(--text-dim);margin-bottom:3px;letter-spacing:1px}
+.api-field input{width:100%;padding:9px 10px;font-size:12px;border-radius:3px;border:1px solid var(--border);background:var(--bg-deep);color:var(--text);font-family:inherit}
+.api-field input:focus{outline:none;border-color:var(--gold-dim)}
+.api-save,.api-test{margin-top:8px;padding:10px 14px;border-radius:3px;border:1px solid var(--gold-dim);background:transparent;color:var(--gold);font-size:12px;cursor:pointer;width:100%;min-height:44px;font-family:inherit;letter-spacing:2px;transition:all .2s}
+.api-test{border-color:var(--border);color:var(--text-dim)}
+.api-save:hover,.api-test:hover{background:var(--gold-glow)}
+.api-status-text{font-size:10px;color:var(--text-dim);margin-top:8px;line-height:1.5;padding-top:8px;border-top:1px solid var(--divider)}
+
+/* ── 存档面板 ── */
+.save-textarea{width:100%;height:200px;padding:10px;font-size:10px;font-family:"Courier New",monospace;border:1px solid var(--border);border-radius:3px;background:var(--bg-deep);color:var(--text-dim);resize:vertical;margin-top:8px}
+.save-textarea:focus{outline:none;border-color:var(--gold-dim)}
+.save-btns{display:flex;gap:8px;margin-top:10px}
+.save-btns button{flex:1;padding:10px;border-radius:3px;border:1px solid var(--border-bright);background:transparent;color:var(--gold);font-size:11px;cursor:pointer;font-family:inherit;min-height:44px;transition:all .2s}
+.save-btns button:hover{background:var(--gold-glow)}
+
+/* ═══ 死亡/结局画面 ═══ */
+.death-screen,.ending-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 20px;height:100%;overflow-y:auto}
+.death-icon{font-size:48px;margin-bottom:16px}
+.death-title,.ending-latin{font-family:"Courier New",monospace;font-size:18px;color:var(--gold);letter-spacing:6px;margin-bottom:4px}
+.death-name,.ending-name{font-size:14px;color:var(--text-dim);margin-bottom:20px}
+.death-narrative{max-width:500px;font-size:13px;line-height:1.85;margin-bottom:24px;text-align:left}
+.death-narrative p{margin-bottom:8px;text-indent:1.8em}
+.death-epitaph,.ending-epitaph{max-width:500px;font-size:12px;color:var(--text-dim);line-height:1.8;margin-bottom:24px;font-style:italic;border-left:2px solid var(--gold-dim);padding-left:16px;text-align:left}
+.epitaph-label{font-size:10px;color:var(--gold-dim);letter-spacing:2px;margin-bottom:6px;font-style:normal}
+.ending-emoji{font-size:48px;margin-bottom:16px}
+.death-stats,.ending-stats{font-size:11px;color:var(--text-muted);margin-bottom:20px;line-height:1.8}
+.ending-ach-list{margin-top:8px}
+.death-restart,.ending-restart{padding:12px 32px;border-radius:4px;border:1px solid var(--gold-dim);background:transparent;color:var(--gold);font-size:13px;cursor:pointer;font-family:inherit;letter-spacing:3px;min-height:48px;transition:all .2s}
+.death-restart:hover,.ending-restart:hover{background:var(--gold-glow)}
+
+/* ═══ Toast提示 ═══ */
+.achievement-toast,.save-toast{position:fixed;top:20px;right:20px;z-index:200;background:rgba(10,10,10,.95);border:1px solid var(--gold);border-radius:4px;padding:12px 16px;transform:translateX(120%);transition:transform .35s ease;box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 16px var(--gold-glow);max-width:300px}
+.achievement-toast.show,.save-toast.show{transform:translateX(0)}
+.ach-toast-title,.save-toast-title{font-size:11px;color:var(--gold);letter-spacing:2px;margin-bottom:4px}
+.ach-toast-name{font-size:13px;color:var(--text);font-weight:600;font-family:"Courier New",monospace}
+.ach-toast-desc{font-size:11px;color:var(--text-dim);margin-top:2px}
+.save-toast-hint{font-size:10px;color:var(--text-dim);margin-top:4px}
+
+/* ═══════════════════════════════════════════════════
+   P C 端 双 栏
+   ═══════════════════════════════════════════════════ */
+@media (min-width:769px){
+  .main{flex-direction:row}
+  .map-col{flex:1.1;max-height:none !important;opacity:1 !important}
+  .map-col.collapsed{flex:0;max-width:0;border:none;overflow:hidden;padding:0;min-width:0}
+  .map-col.expanded{flex:1.1;max-width:none}
+  .map-wrap{height:auto;max-height:none;flex:1;min-height:0}
+  .story-col{flex:1}
+}
+
+/* ═══ 移动端 ═══ */
+@media (max-width:768px){
+  #gameScreen{padding:4px 6px;gap:4px}
+  .top-title{font-size:12px;letter-spacing:2px}
+  .top-round{font-size:9px}
+  .map-wrap{height:30vh;max-height:30vh}
+  .narrative{font-size:12px;padding:10px}
+  .opt{font-size:12px;padding:10px}
+  .id-grid{grid-template-columns:1fr}
+}
+@media (max-width:480px){
+  .top-title{font-size:11px;letter-spacing:1px}
+  .map-wrap{height:26vh;max-height:26vh}
+  .legend{font-size:7px;max-width:44%}
+  .mi{font-size:7px}
+  .modal{padding:14px 12px;max-height:90vh}
+}
+</style>
+</head>
+
+<body>
+
+<!-- ═══════════════════════════════════════
+     身份选择界面
+     ═══════════════════════════════════════ -->
+<div id="identityScreen" class="screen">
+  <!-- 由 renderIdentitySelect() 动态填充 -->
+</div>
+
+<!-- ═══════════════════════════════════════
+     命名界面
+     ═══════════════════════════════════════ -->
+<div id="namingScreen" class="screen hidden">
+  <!-- 由 showNamingScreen() 动态填充 -->
+</div>
+
+<!-- ═══════════════════════════════════════
+     游戏主界面
+     ═══════════════════════════════════════ -->
+<div id="gameScreen" class="screen hidden">
+
+  <!-- 顶栏 -->
+  <header class="top-bar">
+    <div class="top-title">元老院之影</div>
+    <div class="top-round" id="topRound">回合 1/80</div>
+    <div class="top-btns">
+      <button class="icon-btn" id="btnMap" title="地图">🗺</button>
+      <button class="icon-btn" id="btnStat" title="属性">📜</button>
+      <button class="icon-btn" id="btnNPC" title="人物">👤</button>
+      <button class="icon-btn" id="btnAch" title="成就">🏆</button>
+      <button class="icon-btn" id="btnSave" title="存档">💾</button>
+      <button class="icon-btn" id="btnApi" title="设置">⚙</button>
+    </div>
+  </header>
+
+  <!-- 主内容 -->
+  <div class="main">
+    <!-- 地图 -->
+    <section class="map-col expanded" id="mapCol">
+      <div class="map-head">
+        <span>ORBIS ROMANUS</span>
+        <span id="mapYear">前49年</span>
+      </div>
+      <div class="map-wrap" id="mapWrap">
+        <!-- SVG由initMapSVG()填充 -->
+      </div>
+      <div class="legend">
+        <div class="legend-title">FACTIONES</div>
+        <div class="lg-row"><span class="lg-dot" style="background:var(--caesar)"></span>凯撒</div>
+        <div class="lg-row"><span class="lg-dot" style="background:var(--pompey)"></span>共和派</div>
+        <div class="lg-row"><span class="lg-dot" style="background:var(--triumvir)"></span>三头同盟</div>
+        <div class="lg-row"><span class="lg-dot" style="background:var(--egypt)"></span>埃及</div>
+        <div class="lg-row"><span class="lg-dot" style="background:var(--neutral)"></span>未定</div>
+      </div>
+      <div class="mi" id="mapInfo">点击区域查看势力</div>
+    </section>
+
+    <!-- 故事 -->
+    <section class="story-col">
+      <div class="story-head">
+        <span>NARRATIO</span>
+        <span id="storyRound">回合 1/80</span>
+      </div>
+      <div class="time-tag" id="timeTag">公元前49年·一月上旬</div>
+      <div class="narrative" id="narrative">
+        <p class="loading-dots">正在准备……</p>
+      </div>
+      <div class="options" id="options"></div>
+    </section>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     属性面板
+     ═══════════════════════════════════════ -->
+<div class="overlay" id="statOverlay">
+  <div class="modal">
+    <button class="modal-close" data-close="statOverlay">×</button>
+    <h3>TABULA STATUS</h3>
+    <div class="stat-grid">
+      <div><div class="stat-label">身份</div><div class="stat-val" id="statRole">—</div></div>
+      <div><div class="stat-label">姓名</div><div class="stat-val" id="statName">—</div></div>
+      <div><div class="stat-label">💰 银币</div><div class="stat-val" id="statMoney">0</div></div>
+      <div><div class="stat-label">🏛️ 庄园</div><div class="stat-val" id="statLand">0</div></div>
+      <div><div class="stat-label">⛓️ 奴隶</div><div class="stat-val" id="statServi">0</div></div>
+      <div><div class="stat-label">👥 幕僚</div><div class="stat-val" id="statClient">0</div></div>
+      <div><div class="stat-label">⚔️ 武装</div><div class="stat-val" id="statArms">0</div></div>
+    </div>
+    <h4>派系好感</h4>
+    <div class="fbar-wrap"><div class="fbar-top"><span>凯撒派</span><span id="fCaesarVal">50</span></div><div class="fbar"><div class="fbar-fill" id="fCaesarBar" style="width:50%;background:var(--caesar)"></div></div></div>
+    <div class="fbar-wrap"><div class="fbar-top"><span>共和派</span><span id="fPompeyVal">50</span></div><div class="fbar"><div class="fbar-fill" id="fPompeyBar" style="width:50%;background:var(--pompey)"></div></div></div>
+    <div class="fbar-wrap"><div class="fbar-top"><span>军团系</span><span id="fLegioVal">30</span></div><div class="fbar"><div class="fbar-fill" id="fLegioBar" style="width:30%;background:#6b8e5a"></div></div></div>
+    <div class="fbar-wrap"><div class="fbar-top"><span>罗马平民</span><span id="fPlebsVal">40</span></div><div class="fbar"><div class="fbar-fill" id="fPlebsBar" style="width:40%;background:#8a7e6a"></div></div></div>
+    <div class="fbar-wrap"><div class="fbar-top"><span>元老院</span><span id="fSenVal">60</span></div><div class="fbar"><div class="fbar-fill" id="fSenBar" style="width:60%;background:#7a6a9e"></div></div></div>
+  </div>
+</div>
+
+<!-- ═══ NPC面板 ═══ -->
+<div class="overlay" id="npcOverlay">
+  <div class="modal">
+    <button class="modal-close" data-close="npcOverlay">×</button>
+    <h3>PERSONAE · 人物</h3>
+    <div id="npcList">
+      <!-- 由 updateNPCPanel() 动态填充 -->
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 成就面板 ═══ -->
+<div class="overlay" id="achOverlay">
+  <div class="modal">
+    <button class="modal-close" data-close="achOverlay">×</button>
+    <h3>RES GESTAE · 成就</h3>
+    <div id="achList">
+      <!-- 由 updateAchievementPanel() 动态填充 -->
+    </div>
+  </div>
+</div>
+
+<!-- ═══ API设置 ═══ -->
+<div class="overlay" id="apiOverlay">
+  <div class="modal">
+    <button class="modal-close" data-close="apiOverlay">×</button>
+    <h3>AI 叙事引擎</h3>
+    <p style="font-size:10px;color:var(--text-dim);margin-bottom:6px">支持 OpenAI / DeepSeek 等兼容接口。Key仅存本机。</p>
+    <div class="api-field"><label>API地址</label><input id="apiBaseInput" placeholder="https://api.deepseek.com"/></div>
+    <div class="api-field"><label>API Key</label><input id="apiKeyInput" type="password" placeholder="sk-..."/></div>
+    <div class="api-field"><label>模型</label><input id="modelInput" placeholder="deepseek-chat"/></div>
+    <button class="api-save" id="apiSaveBtn">保存并启用</button>
+    <button class="api-test" id="apiTestBtn">测试连接</button>
+    <div class="api-status-text" id="apiStatusText">当前：本地预设叙事</div>
+  </div>
+</div>
+
+<!-- ═══ 存档面板 ═══ -->
+<div class="overlay" id="saveOverlay">
+  <div class="modal">
+    <button class="modal-close" data-close="saveOverlay">×</button>
+    <h3>TABULAE · 存档</h3>
+    <p style="font-size:10px;color:var(--text-dim);margin-bottom:6px">每10回合自动生成存档锚点。可导出文本至新对话恢复。</p>
+    <textarea id="saveTextArea" class="save-textarea" placeholder="存档文本将显示在此处…" readonly></textarea>
+    <div class="save-btns">
+      <button id="saveExportBtn">导出当前存档</button>
+      <button id="saveImportBtn">从文本导入</button>
+    </div>
+  </div>
+</div>
+<!-- ═══════════════════════════════════════
+     脚 本
+     ═══════════════════════════════════════ -->
+<script>
+/* ───────────────────────────────────────────
+   SVG地图初始化
+   ─────────────────────────────────────────── */
+function initMapSVG(){
+  const wrap = document.getElementById("mapWrap");
+  if(!wrap) return;
+  wrap.innerHTML = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+<defs>
+  <linearGradient id="coastGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="rgba(180,150,80,0.4)"/>
+    <stop offset="100%" stop-color="rgba(180,150,80,0.15)"/>
+  </linearGradient>
+</defs>
+<rect width="960" height="540" fill="#0a0a0a"/>
+<g id="coastline" opacity="0.4">
+  <path d="M122,155 C138,148 155,143 180,147 C200,155 228,166 255,179 C270,186 282,192 284,202 C282,212 268,221 250,230 C238,239 224,256 206,268 C190,270 172,265 152,258 C138,242 128,222 127,210 C129,198 134,180 137,174 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width="1"/>
+  <path d="M235,169 C228,158 222,136 215,100 C213,90 215,78 225,71 C240,66 258,63 272,58 C284,54 300,54 310,58 C322,68 332,88 338,108 C336,118 330,132 324,141 C326,155 326,170 314,178 C300,181 288,179 280,190 L252,179 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width="1"/>
+  <path d="M325,170 C330,160 338,147 348,137 C360,130 376,128 392,131 C402,139 406,152 400,170 C408,182 420,201 434,228 L452,234 C450,240 438,254 422,272 C414,272 406,262 394,264 C382,270 380,264 384,242 C370,220 356,198 346,178 C340,172 335,170 330,170 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width="1"/>
+  <path d="M385,262 C392,258 402,264 414,276 C418,280 414,284 402,282 C393,277 387,270 385,262 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width=".7"/>
+  <path d="M340,188 C344,182 352,185 354,196 C352,208 346,218 341,211 C339,206 338,194 340,188 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width=".7"/>
+  <path d="M402,140 C418,138 436,144 455,157 C466,170 476,192 474,204 C470,214 462,228 452,234 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width="1"/>
+  <path d="M462,228 C476,212 498,210 530,213 C540,219 542,228 526,242 C518,248 520,260 518,270 C506,282 490,284 490,276 C484,262 472,248 464,232 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width="1"/>
+  <path d="M502,296 C518,293 534,296 548,300 C538,306 522,306 508,301 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width=".6"/>
+  <path d="M542,224 C554,210 574,200 614,188 C638,184 654,192 664,210 C666,230 664,252 658,264 C646,274 620,278 596,268 C582,268 568,278 550,266 C542,258 542,238 542,228 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width="1"/>
+  <path d="M632,284 C640,282 648,286 648,292 C644,296 636,296 630,290 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width=".6"/>
+  <path d="M658,264 C670,256 690,256 710,268 C714,280 706,300 688,316 C676,332 670,346 662,344 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width="1"/>
+  <path d="M120,302 C156,288 218,270 278,274 C338,278 366,290 370,318 C368,334 376,346 418,356 C442,374 478,386 520,396 L546,360 C592,352 616,348 636,344 C654,344 662,344 664,374 C674,404 676,444 668,482 C640,490 604,484 558,462 C540,444 528,420 520,396 L432,362 L418,338 C398,336 378,344 360,334 C350,318 336,308 304,298 C266,298 228,292 220,286 Z" fill="var(--land)" stroke="url(#coastGrad)" stroke-width="1"/>
+</g>
+<g id="regions">
+  <path id="HISPANIA" class="region" d="M132,158 C148,148 170,145 190,152 C215,162 252,179 282,194 L280,205 C272,216 250,232 232,248 C216,264 196,270 172,265 C154,256 138,238 128,222 C126,214 129,198 136,174 Z" fill="var(--neutral)" stroke="rgba(200,170,80,.45)" stroke-width=".9" cursor="pointer"/>
+  <text x="192" y="210" text-anchor="middle" fill="rgba(220,200,150,.8)" font-size="10.5" font-weight="600" pointer-events="none">西班牙</text>
+  <path id="GALLIA" class="region" d="M232,170 C224,148 218,112 215,100 C215,78 228,68 248,66 C268,58 290,52 310,58 C326,78 338,108 337,116 C330,132 324,148 326,158 C326,170 314,178 296,180 C282,182 280,190 280,190 L252,179 Z" fill="var(--neutral)" stroke="rgba(200,170,80,.45)" stroke-width=".9" cursor="pointer"/>
+  <text x="278" y="122" text-anchor="middle" fill="rgba(220,200,150,.8)" font-size="10.5" font-weight="600" pointer-events="none">高卢</text>
+  <path id="ITALIA" class="region" d="M326,170 C336,150 348,137 374,128 C392,131 402,139 405,150 C406,158 400,170 408,182 C420,201 434,228 452,234 C450,240 438,254 422,272 C414,272 406,262 394,264 C382,270 380,264 384,242 C370,220 356,198 346,178 C340,172 332,170 326,170 Z" fill="var(--neutral)" stroke="rgba(200,170,80,.45)" stroke-width=".9" cursor="pointer"/>
+  <text x="390" y="198" text-anchor="middle" fill="rgba(220,200,150,.8)" font-size="10" font-weight="600" pointer-events="none">意大利</text>
+  <path id="ILLYRICUM" class="region" d="M402,140 C418,138 436,144 455,157 C466,170 476,192 474,204 C470,214 462,228 452,234 L434,228 C420,201 408,182 400,170 C406,158 405,150 402,140 Z" fill="var(--neutral)" stroke="rgba(200,170,80,.45)" stroke-width=".9" cursor="pointer"/>
+  <text x="440" y="186" text-anchor="middle" fill="rgba(220,200,150,.8)" font-size="9" font-weight="600" pointer-events="none">伊利里亚</text>
+  <path id="GRAECIA" class="region" d="M462,228 C476,212 498,210 530,213 C540,219 542,228 526,242 C518,248 520,260 518,270 C506,282 490,284 490,276 C484,262 472,248 464,232 Z" fill="var(--neutral)" stroke="rgba(200,170,80,.45)" stroke-width=".9" cursor="pointer"/>
+  <text x="500" y="244" text-anchor="middle" fill="rgba(220,200,150,.8)" font-size="9.5" font-weight="600" pointer-events="none">希腊</text>
+  <path id="ASIA" class="region" d="M542,224 C554,210 574,200 614,188 C638,184 654,192 664,210 C666,230 664,252 658,264 C646,274 620,278 596,268 C582,268 568,278 550,266 C542,258 542,238 542,228 Z" fill="var(--neutral)" stroke="rgba(200,170,80,.45)" stroke-width=".9" cursor="pointer"/>
+  <text x="604" y="234" text-anchor="middle" fill="rgba(220,200,150,.8)" font-size="9.5" font-weight="600" pointer-events="none">亚洲行省</text>
+  <path id="SYRIA" class="region" d="M658,264 C670,256 690,256 710,268 C714,280 706,300 688,316 C676,332 670,346 662,344 C664,330 664,310 660,288 C658,280 658,272 658,264 Z" fill="var(--neutral)" stroke="rgba(200,170,80,.45)" stroke-width=".9" cursor="pointer"/>
+  <text x="682" y="298" text-anchor="middle" fill="rgba(220,200,150,.8)" font-size="9.5" font-weight="600" pointer-events="none">叙利亚</text>
+  <path id="AEGYPTUS" class="region" d="M546,360 C592,352 622,344 636,346 C654,354 664,374 674,404 C676,444 668,482 658,492 C632,490 590,476 558,462 C540,444 528,420 524,400 Z" fill="var(--neutral)" stroke="rgba(200,170,80,.45)" stroke-width=".9" cursor="pointer"/>
+  <text x="610" y="420" text-anchor="middle" fill="rgba(220,200,150,.8)" font-size="10" font-weight="600" pointer-events="none">埃及</text>
+  <path id="CYRENAICA" class="region" d="M432,362 C458,372 490,384 520,396 L524,400 L546,360 C528,344 504,338 480,344 C462,350 444,358 432,362 Z" fill="var(--neutral)" stroke="rgba(200,170,80,.45)" stroke-width=".9" cursor="pointer"/>
+  <text x="492" y="372" text-anchor="middle" fill="rgba(220,200,150,.8)" font-size="9" font-weight="600" pointer-events="none">昔兰尼加</text>
+  <path id="AFRICA" class="region" d="M220,286 C248,274 278,274 320,274 C354,282 366,290 370,318 C368,334 376,346 400,354 C418,358 432,362 444,358 C436,350 418,338 398,336 C378,344 364,336 354,324 C340,308 304,298 266,298 C234,294 224,290 220,286 Z" fill="var(--neutral)" stroke="rgba(200,170,80,.45)" stroke-width=".9" cursor="pointer"/>
+  <text x="340" y="316" text-anchor="middle" fill="rgba(220,200,150,.8)" font-size="9.5" font-weight="600" pointer-events="none">非洲行省</text>
+</g>
+<text x="400" y="308" text-anchor="middle" fill="rgba(150,120,60,.25)" font-size="14" font-family="'Noto Serif SC',serif" pointer-events="none" letter-spacing="12">MARE NOSTRVM</text>
+<g id="cities" fill="var(--gold)" opacity=".65">
+  <circle cx="382" cy="176" r="2.5" stroke="var(--gold-dim)" stroke-width=".7"/>
+  <text x="382" y="171" text-anchor="middle" fill="var(--gold-pale)" font-size="7" pointer-events="none">Roma</text>
+  <circle cx="618" cy="400" r="2" stroke="var(--gold-dim)" stroke-width=".5"/>
+  <text x="618" y="396" text-anchor="middle" fill="var(--gold-pale)" font-size="6" pointer-events="none">Alexandria</text>
+  <circle cx="686" cy="278" r="2" stroke="var(--gold-dim)" stroke-width=".5"/>
+  <text x="700" y="276" text-anchor="middle" fill="var(--gold-pale)" font-size="6" pointer-events="none">Antiochia</text>
+  <circle cx="500" cy="230" r="1.8" stroke="var(--gold-dim)" stroke-width=".5"/>
+  <text x="500" y="225" text-anchor="middle" fill="var(--gold-pale)" font-size="6" pointer-events="none">Athenae</text>
+  <circle cx="278" cy="128" r="1.8" stroke="var(--gold-dim)" stroke-width=".5"/>
+  <text x="278" y="124" text-anchor="middle" fill="var(--gold-pale)" font-size="6" pointer-events="none">Massilia</text>
+</g>
+</svg>`;
+
+  // 绑定地图点击事件
+  document.querySelectorAll(".region").forEach(el => {
+    el.addEventListener("click", () => {
+      document.querySelectorAll(".region").forEach(r => r.classList.remove("active"));
+      el.classList.add("active");
+      const k = state.mapControl?.[el.id] || "neutral";
+      const mi = document.getElementById("mapInfo");
+      if(mi) mi.textContent = (REGION_NAMES[el.id]||el.id) + " · " + factionColorLabel(k);
+    });
+  });
+}
+
+/* ─────────────────────────────────────
+   覆盖第1段的bootGame，在这里加上地图初始化
+   ───────────────────────────────────── */
+const _origBoot = typeof bootGame === "function" ? bootGame : null;
+function bootGame(){
+  initMapSVG();
+  // 恢复API
+  try {
+    const saved = JSON.parse(localStorage.getItem("umbra_api") || "{}");
+    if(saved.key){
+      state.apiBase = saved.base || "https://api.deepseek.com";
+      state.apiKey = saved.key;
+      state.model = saved.model || "deepseek-chat";
+      state.apiEnabled = true;
+    }
+  } catch(e){}
+  // 检查存档
+  if(typeof loadSaveIfPresent === "function" && loadSaveIfPresent()) return;
+  // 显示身份选择
+  renderIdentitySelect();
+}
+document.addEventListener("DOMContentLoaded", bootGame);
+
+/* ═══════════════════════════════════════════════════════════════
+   第 1 段 · 数 据 层 + 身 份 选 择
+   SEGMENT 1: DATA LAYER + IDENTITY SELECT
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ───────────────────────────────────────────
+   1-A. 80 回合完整日历 (CALENDARIUM)
+   ─────────────────────────────────────────── */
+const CALENDAR = [
+  null, // index 0 unused — rounds are 1-based
+  // ═══ 第一幕: ALEA IACTA EST (R1-16) ═══
+  {round:1,  time:"公元前49年·一月上旬",   span:"半月", bg:"凯撒渡卢比孔河",        season:"冬", festival:null,          beat:1},
+  {round:2,  time:"公元前49年·一月下旬",   span:"半月", bg:"庞培携元老出逃",        season:"冬", festival:null,          beat:2},
+  {round:3,  time:"公元前49年·二月",       span:"1月",  bg:"凯撒无血入城，接管国库", season:"冬", festival:null,          beat:2},
+  {round:4,  time:"公元前49年·三至四月",   span:"2月",  bg:"凯撒西征；安东尼留守",   season:"春", festival:null,          beat:3},
+  {round:5,  time:"公元前49年·五至六月",   span:"2月",  bg:"西班牙战役；马西利亚围城",season:"春", festival:null,          beat:3},
+  {round:6,  time:"公元前49年·七至八月",   span:"2月",  bg:"凯撒平定西班牙",        season:"夏", festival:null,          beat:3},
+  {round:7,  time:"公元前49年·九至十月",   span:"2月",  bg:"凯撒短暂独裁，仅11日",   season:"秋", festival:null,          beat:3},
+  {round:8,  time:"公元前49年·十一至十二月",span:"2月",  bg:"两军隔亚得里亚海对峙",   season:"冬", festival:"农神节",       beat:3},
+  {round:9,  time:"公元前48年·一月",       span:"1月",  bg:"凯撒冬季渡海",          season:"冬", festival:"执政官就职",   beat:4},
+  {round:10, time:"公元前48年·二至三月",   span:"2月",  bg:"迪拉基乌姆对峙",        season:"冬", festival:null,          beat:4},
+  {round:11, time:"公元前48年·四至五月",   span:"2月",  bg:"迪拉基乌姆战役——凯撒受挫",season:"春",festival:null,          beat:5},
+  {round:12, time:"公元前48年·六至七月",   span:"2月",  bg:"两军转战帖萨利",        season:"夏", festival:null,          beat:5},
+  {round:13, time:"公元前48年·八月上旬",   span:"半月", bg:"法萨卢斯战役——庞培惨败", season:"夏", festival:null,          beat:5},
+  {round:14, time:"公元前48年·八月下旬",   span:"半月", bg:"法萨卢斯战报抵达罗马",   season:"夏", festival:null,          beat:6},
+  {round:15, time:"公元前48年·九至十月",   span:"2月",  bg:"庞培在埃及被杀",        season:"秋", festival:null,          beat:6},
+  {round:16, time:"公元前48年·十一至十二月",span:"2月",  bg:"凯撒入亚历山大港",      season:"冬", festival:"农神节",       beat:6},
+  // ═══ 第二幕: DICTATOR (R17-40) ═══
+  {round:17, time:"公元前47年·一至二月",   span:"2月",  bg:"亚历山大港围城",        season:"冬", festival:null,          beat:7},
+  {round:18, time:"公元前47年·三至四月",   span:"2月",  bg:"凯撒脱困埃及",          season:"春", festival:null,          beat:7},
+  {round:19, time:"公元前47年·五至六月",   span:"2月",  bg:"凯撒转战小亚细亚",      season:"春", festival:null,          beat:7},
+  {round:20, time:"公元前47年·七至八月",   span:"2月",  bg:"泽拉战役：Veni Vidi Vici",season:"夏",festival:null,          beat:7},
+  {round:21, time:"公元前47年·九至十月",   span:"2月",  bg:"第二次独裁官任命",      season:"秋", festival:"凯旋式季",    beat:7},
+  {round:22, time:"公元前47年·十一至十二月",span:"2月",  bg:"军团哗变——'公民们'",   season:"冬", festival:"农神节",       beat:7},
+  {round:23, time:"公元前46年·一至二月",   span:"2月",  bg:"凯撒率军赴北非",        season:"冬", festival:"执政官就职",   beat:8},
+  {round:24, time:"公元前46年·三至四月",   span:"2月",  bg:"塔普苏斯战役；加图自杀", season:"春", festival:null,          beat:8},
+  {round:25, time:"公元前46年·五至六月",   span:"2月",  bg:"四重凯旋式",            season:"春", festival:"凯旋式",       beat:8},
+  {round:26, time:"公元前46年·七至八月",   span:"2月",  bg:"儒略历改革",            season:"夏", festival:null,          beat:9},
+  {round:27, time:"公元前46年·九至十月",   span:"2月",  bg:"西塞罗的两难",          season:"秋", festival:null,          beat:9},
+  {round:28, time:"公元前46年·十一至十二月",span:"2月",  bg:"蒙达战役前夜",          season:"冬", festival:"农神节",       beat:9},
+  {round:29, time:"公元前45年·一至二月",   span:"2月",  bg:"蒙达战役——凯撒最凶险一战",season:"冬",festival:null,          beat:9},
+  {round:30, time:"公元前45年·三至四月",   span:"2月",  bg:"凯撒最后一次凯旋",      season:"春", festival:null,          beat:9},
+  {round:31, time:"公元前45年·五至六月",   span:"2月",  bg:"元老院膨胀至900人",      season:"春", festival:null,          beat:9},
+  {round:32, time:"公元前45年·七至八月",   span:"2月",  bg:"西塞罗写《论义务》",     season:"夏", festival:null,          beat:9},
+  {round:33, time:"公元前45年·九至十月",   span:"2月",  bg:"凯撒遗嘱与屋大维",      season:"秋", festival:null,          beat:9},
+  {round:34, time:"公元前45年·十一至十二月",span:"2月",  bg:"神化征兆纷现",          season:"冬", festival:"农神节",       beat:9},
+  {round:35, time:"公元前44年·一月",       span:"1月",  bg:"终身独裁官",            season:"冬", festival:"执政官就职",   beat:10},
+  {round:36, time:"公元前44年·二月上旬",   span:"半月", bg:"牧神节事件——安东尼献冠",season:"冬", festival:"牧神节",       beat:10},
+  {round:37, time:"公元前44年·二月中下旬", span:"半月", bg:"密谋圈扩大至六十余人",   season:"冬", festival:null,          beat:10},
+  {round:38, time:"公元前44年·三月1-13日", span:"13天", bg:"占卜师警告三月十五日",   season:"春", festival:null,          beat:10},
+  {round:39, time:"公元前44年·三月十四日", span:"1天",  bg:"最后的晚宴",            season:"春", festival:null,          beat:10},
+  {round:40, time:"公元前44年·三月十五日", span:"1天",  bg:"🗡️ IDUS MARTIAE",       season:"春", festival:"三月十五日",   beat:11},
+  // ═══ 第三幕: LIBERTAS AUT MORS (R41-60) ═══
+  {round:41, time:"公元前44年·三月16-17日",span:"2天",  bg:"刺杀翌日——罗马冻结",    season:"春", festival:null,          beat:12},
+  {round:42, time:"公元前44年·三月18-31日",span:"2周",  bg:"凯撒葬礼——安东尼血衣",  season:"春", festival:null,          beat:12},
+  {round:43, time:"公元前44年·四月",       span:"1月",  bg:"屋大维抵达罗马",        season:"春", festival:null,          beat:12},
+  {round:44, time:"公元前44年·五至六月",   span:"2月",  bg:"安东尼vs屋大维——遗产争",season:"春", festival:null,          beat:12},
+  {round:45, time:"公元前44年·七至八月",   span:"2月",  bg:"西塞罗发表腓力辟词",     season:"夏", festival:null,          beat:12},
+  {round:46, time:"公元前44年·九至十月",   span:"2月",  bg:"安东尼出城夺军团",      season:"秋", festival:null,          beat:12},
+  {round:47, time:"公元前44年·十一至十二月",span:"2月",  bg:"安东尼围攻穆提纳",      season:"冬", festival:"农神节",       beat:12},
+  {round:48, time:"公元前43年·一至二月",   span:"2月",  bg:"西塞罗十四篇腓力辟词",   season:"冬", festival:"执政官就职",   beat:12},
+  {round:49, time:"公元前43年·三至四月",   span:"2月",  bg:"穆提纳战役——双执政官亡",season:"春", festival:null,          beat:13},
+  {round:50, time:"公元前43年·五月",       span:"1月",  bg:"屋大维转向",            season:"春", festival:null,          beat:13},
+  {round:51, time:"公元前43年·六至七月",   span:"2月",  bg:"屋大维进军罗马",        season:"夏", festival:null,          beat:13},
+  {round:52, time:"公元前43年·八月",       span:"1月",  bg:"凯撒遇刺案法庭审判",     season:"夏", festival:null,          beat:13},
+  {round:53, time:"公元前43年·九月",       span:"1月",  bg:"博洛尼亚会面——三头密约",season:"秋", festival:null,          beat:13},
+  {round:54, time:"公元前43年·十月上旬",   span:"半月", bg:"第二次三头同盟成立",     season:"秋", festival:null,          beat:13},
+  {round:55, time:"公元前43年·十月下旬",   span:"半月", bg:"公敌名单公布",          season:"秋", festival:null,          beat:13},
+  {round:56, time:"公元前43年·十一月上旬", span:"半月", bg:"猎杀开始——恐怖统治",    season:"冬", festival:null,          beat:13},
+  {round:57, time:"公元前43年·十一月下旬", span:"半月", bg:"西塞罗之死",            season:"冬", festival:null,          beat:13},
+  {round:58, time:"公元前43年·十二月",     span:"1月",  bg:"恐怖持续——逃亡与藏匿",  season:"冬", festival:"农神节",       beat:13},
+  {round:59, time:"公元前42年·一月",       span:"1月",  bg:"凯撒封神——Divus Iulius",season:"冬", festival:"执政官就职",   beat:13},
+  {round:60, time:"公元前42年·二至三月",   span:"2月",  bg:"东征准备——清洗完成",    season:"冬", festival:null,          beat:13},
+  // ═══ 第四幕: RES PUBLICA MORTUA EST (R61-80) ═══
+  {round:61, time:"公元前42年·三至四月",   span:"2月",  bg:"布鲁图斯与卡西乌斯东方集结",season:"春",festival:null,        beat:14},
+  {round:62, time:"公元前42年·五至六月",   span:"2月",  bg:"三头军队渡海东征",      season:"春", festival:null,          beat:14},
+  {round:63, time:"公元前42年·七至八月",   span:"2月",  bg:"两军在马其顿逼近",      season:"夏", festival:null,          beat:14},
+  {round:64, time:"公元前42年·九月上旬",   span:"半月", bg:"腓立比对峙——补给线危机",season:"秋", festival:null,          beat:14},
+  {round:65, time:"公元前42年·九月中旬",   span:"半月", bg:"共和派海军截断三头补给", season:"秋", festival:null,          beat:14},
+  {round:66, time:"公元前42年·十月三日",   span:"1天",  bg:"⚔️ 腓立比第一次战役",   season:"秋", festival:null,          beat:14},
+  {round:67, time:"公元前42年·十月三日黄昏",span:"半天", bg:"卡西乌斯之死",          season:"秋", festival:null,          beat:14},
+  {round:68, time:"公元前42年·十月4-22日", span:"19天", bg:"布鲁图斯独撑",          season:"秋", festival:null,          beat:14},
+  {round:69, time:"公元前42年·十月二十三日",span:"1天",  bg:"⚔️ 腓立比第二次战役",   season:"秋", festival:null,          beat:14},
+  {round:70, time:"公元前42年·十月二十三日夜",span:"半天",bg:"布鲁图斯之死",         season:"秋", festival:null,          beat:14},
+  {round:71, time:"公元前42年·十月下旬",   span:"1周",  bg:"腓立比战后清算",        season:"秋", festival:null,          beat:15},
+  {round:72, time:"公元前42年·十一月上旬", span:"半月", bg:"三头瓜分战后世界",      season:"冬", festival:null,          beat:15},
+  {round:73, time:"公元前42年·十一月中旬", span:"半月", bg:"老兵安置危机",          season:"冬", festival:null,          beat:15},
+  {round:74, time:"公元前42年·十一月下旬", span:"半月", bg:"意大利遍地哀嚎",        season:"冬", festival:null,          beat:15},
+  {round:75, time:"公元前42年·十二月上旬", span:"半月", bg:"新秩序的轮廓",          season:"冬", festival:null,          beat:15},
+  {round:76, time:"公元前42年·十二月中旬", span:"半月", bg:"你的清算",              season:"冬", festival:null,          beat:15},
+  {round:77, time:"公元前42年·十二月下旬", span:"半月", bg:"结局前奏I：旧账",       season:"冬", festival:"农神节",       beat:15},
+  {round:78, time:"公元前42年·十二月底",   span:"数天", bg:"结局前奏II：叩门",      season:"冬", festival:null,          beat:15},
+  {round:79, time:"公元前42年·十二月末",   span:"数天", bg:"结局前奏III：最后的选择",season:"冬", festival:null,          beat:15},
+  {round:80, time:"公元前42年·尾声",       span:"—",    bg:"FINIS",                 season:"—",  festival:null,          beat:15}
+];
+
+/* ───────────────────────────────────────────
+   1-B. 地图势力时间线 (FACTION_TIMELINE)
+   ─────────────────────────────────────────── */
+const REGION_IDS = ["HISPANIA","GALLIA","ITALIA","ILLYRICUM","GRAECIA","ASIA","SYRIA","AEGYPTUS","CYRENAICA","AFRICA"];
+
+const REGION_NAMES = {
+  HISPANIA:"西班牙", GALLIA:"高卢", ITALIA:"意大利",
+  ILLYRICUM:"伊利里亚", GRAECIA:"希腊", ASIA:"亚洲行省",
+  SYRIA:"叙利亚", AEGYPTUS:"埃及", CYRENAICA:"昔兰尼加", AFRICA:"非洲行省"
+};
+
+const INITIAL_MAP = {
+  HISPANIA:"pompey", GALLIA:"caesar", ITALIA:"pompey",
+  ILLYRICUM:"pompey", GRAECIA:"pompey", ASIA:"pompey",
+  SYRIA:"pompey", AEGYPTUS:"egypt", CYRENAICA:"neutral", AFRICA:"neutral"
+};
+
+// key = round number, value = changes that happen at that round
+const FACTION_TIMELINE = {
+  2:  {ITALIA:"caesar"},
+  6:  {HISPANIA:"caesar"},
+  13: {GRAECIA:"caesar", ILLYRICUM:"caesar"},
+  15: {AEGYPTUS:"caesar"},
+  20: {ASIA:"caesar"},
+  21: {SYRIA:"caesar"},
+  24: {AFRICA:"caesar", CYRENAICA:"caesar"},
+  // 凯撒遇刺后短暂混乱
+  41: {ITALIA:"neutral", GALLIA:"neutral", HISPANIA:"neutral"},
+  // 三头同盟
+  54: {ITALIA:"triumvir", GALLIA:"triumvir", HISPANIA:"triumvir", AFRICA:"triumvir", CYRENAICA:"triumvir"},
+  60: {ILLYRICUM:"triumvir"},
+  // 腓立比后
+  70: {GRAECIA:"triumvir", ASIA:"triumvir", SYRIA:"triumvir", AEGYPTUS:"triumvir"}
+};
+
+/* ───────────────────────────────────────────
+   1-C. NPC 完整数据 (18人)
+   ─────────────────────────────────────────── */
+const NPC_DATA = {
+  caesar: {
+    id:"caesar", name:"凯撒", latin:"Gaius Julius Caesar",
+    faction:"caesar", age:55, title:"终身独裁官",
+    goal:"重塑罗马秩序", threat:5,
+    deathRound:40, deathCause:"刺杀",
+    romanceable:false, initialRelation:"中立"
+  },
+  antonius: {
+    id:"antonius", name:"安东尼", latin:"Marcus Antonius",
+    faction:"caesar", age:39, title:"执政官",
+    goal:"继承凯撒的权力", threat:4,
+    deathRound:null, deathCause:null,
+    romanceable:true, initialRelation:"未接触"
+  },
+  octavian: {
+    id:"octavian", name:"屋大维", latin:"Gaius Octavius",
+    faction:"caesar", age:18, title:"凯撒养子",
+    goal:"获取一切", threat:5,
+    deathRound:null, deathCause:null,
+    romanceable:true, initialRelation:"未接触"
+  },
+  lepidus: {
+    id:"lepidus", name:"雷必达", latin:"Marcus Aemilius Lepidus",
+    faction:"caesar", age:45, title:"骑兵长官",
+    goal:"在大佬间活下来", threat:2,
+    deathRound:null, deathCause:null,
+    romanceable:false, initialRelation:"冷淡"
+  },
+  fulvia: {
+    id:"fulvia", name:"富尔维亚", latin:"Fulvia",
+    faction:"caesar", age:39, title:"安东尼之妻",
+    goal:"操控安东尼系", threat:3,
+    deathRound:null, deathCause:null,
+    romanceable:false, initialRelation:"冷淡"
+  },
+  brutus: {
+    id:"brutus", name:"布鲁图斯", latin:"Marcus Junius Brutus",
+    faction:"republic", age:41, title:"法务官",
+    goal:"恢复共和国", threat:3,
+    deathRound:70, deathCause:"腓立比自杀",
+    romanceable:false, initialRelation:"中立"
+  },
+  cassius: {
+    id:"cassius", name:"卡西乌斯", latin:"Gaius Cassius Longinus",
+    faction:"republic", age:42, title:"前叙利亚总督",
+    goal:"消灭凯撒", threat:4,
+    deathRound:67, deathCause:"腓立比自杀",
+    romanceable:false, initialRelation:"冷淡"
+  },
+  d_brutus: {
+    id:"d_brutus", name:"德基穆斯", latin:"Decimus Junius Brutus",
+    faction:"republic", age:43, title:"凯撒亲信/叛徒",
+    goal:"内部刺杀执行者", threat:3,
+    deathRound:49, deathCause:"逃亡中被杀",
+    romanceable:false, initialRelation:"未接触"
+  },
+  servilia: {
+    id:"servilia", name:"塞尔维利亚", latin:"Servilia",
+    faction:"neutral", age:57, title:"布鲁图斯之母",
+    goal:"保护布鲁图斯", threat:2,
+    deathRound:null, deathCause:null,
+    romanceable:true, initialRelation:"冷淡"
+  },
+  cicero: {
+    id:"cicero", name:"西塞罗", latin:"Marcus Tullius Cicero",
+    faction:"republic", age:62, title:"前执政官",
+    goal:"用言辞拯救共和", threat:2,
+    deathRound:57, deathCause:"公敌名单被杀",
+    romanceable:false, initialRelation:"中立"
+  },
+  s_pompey: {
+    id:"s_pompey", name:"小庞培", latin:"Sextus Pompeius",
+    faction:"republic", age:24, title:"庞培之子",
+    goal:"为父复仇+割据", threat:3,
+    deathRound:null, deathCause:null,
+    romanceable:false, initialRelation:"未接触"
+  },
+  trebonius: {
+    id:"trebonius", name:"特雷博尼乌斯", latin:"Gaius Trebonius",
+    faction:"republic", age:50, title:"前执政官",
+    goal:"活着离开罗马", threat:2,
+    deathRound:46, deathCause:"被杀",
+    romanceable:false, initialRelation:"冷淡"
+  },
+  atticus: {
+    id:"atticus", name:"阿提库斯", latin:"Titus Pomponius Atticus",
+    faction:"neutral", age:65, title:"大金融家",
+    goal:"不管谁赢都活着", threat:1,
+    deathRound:null, deathCause:null,
+    romanceable:false, initialRelation:"中立"
+  },
+  balbus: {
+    id:"balbus", name:"巴尔布斯", latin:"Lucius Cornelius Balbus",
+    faction:"caesar", age:55, title:"凯撒私人银行家",
+    goal:"保住经济命脉", threat:3,
+    deathRound:null, deathCause:null,
+    romanceable:false, initialRelation:"冷淡"
+  },
+  laenas: {
+    id:"laenas", name:"莱纳斯", latin:"Popilius Laenas",
+    faction:"neutral", age:40, title:"百夫长/赏金猎手",
+    goal:"赏金", threat:4,
+    deathRound:null, deathCause:null,
+    romanceable:false, initialRelation:"未接触"
+  },
+  spurinna: {
+    id:"spurinna", name:"斯普林纳", latin:"Spurinna",
+    faction:"neutral", age:60, title:"占卜师",
+    goal:"维护神意秩序", threat:1,
+    deathRound:null, deathCause:null,
+    romanceable:false, initialRelation:"未接触"
+  },
+  cleopatra: {
+    id:"cleopatra", name:"克娄巴特拉", latin:"Cleopatra VII",
+    faction:"egypt", age:25, title:"埃及女王",
+    goal:"保住托勒密王朝", threat:3,
+    deathRound:null, deathCause:null,
+    romanceable:true, initialRelation:"未接触"
+  },
+  porcia: {
+    id:"porcia", name:"波尔基亚", latin:"Porcia Catonis",
+    faction:"republic", age:27, title:"布鲁图斯之妻",
+    goal:"让丈夫配得上家名", threat:2,
+    deathRound:52, deathCause:"吞炭自杀",
+    romanceable:true, initialRelation:"未接触"
+  },
+  sempronia: {
+    id:"sempronia", name:"赛普罗尼亚", latin:"Sempronia",
+    faction:"neutral", age:35, title:"文化沙龙女主人",
+    goal:"活得像个人", threat:1,
+    deathRound:null, deathCause:null,
+    romanceable:true, initialRelation:"未接触"
+  }
+};
+
+// 可攻略NPC列表及身份限制
+const ROMANCEABLE = {
+  servilia:  {unlockIdentities:["senator","eques"],     unlockCondition:"dignitas>50"},
+  porcia:    {unlockIdentities:["senator","tribunus"],   unlockCondition:"共和派好感>60"},
+  sempronia: {unlockIdentities:["all"],                  unlockCondition:"无"},
+  octavian:  {unlockIdentities:["all"],                  unlockCondition:"凯撒派好感>40"},
+  antonius:  {unlockIdentities:["tribunus","senator","eques","gallicus"], unlockCondition:"凯撒派好感>50"},
+  cleopatra: {unlockIdentities:["senator","eques"],      unlockCondition:"dignitas>40 + R17-18或R34+"}
+};
+/* ───────────────────────────────────────────
+   1-D. 6种身份初始数据 (IDENTITY_DATA)
+   ─────────────────────────────────────────── */
+const IDENTITY_DATA = {
+  senator: {
+    id:"senator", name:"贵族元老", latin:"Senator Patricius",
+    emoji:"🟣",
+    desc:"你的家族在库里亚有三百年席位。但三百年的荣耀可能不如一个军团的忠诚。",
+    tags:"政治接触最高｜开局最体面，也最难藏身",
+    startLocation:"Roma",
+    // 可见数值
+    denarii:42000,
+    latifundia:[
+      {name:"拉提乌姆庄园", province:"ITALIA", income:3000},
+      {name:"坎帕尼亚庄园", province:"ITALIA", income:4000}
+    ],
+    servi:35, clientes:18, armati:12,
+    // 派系好感
+    factions:{caesar:50, pompey:50, legio:30, plebs:40, senatus:60},
+    // 隐藏数值
+    hidden:{dignitas:55, auctoritas:50, suspicio:20, fatum:10, virtus:25, eloquentia:45},
+    // 特殊规则
+    special:"元老院辩论系统完全开放；可提出议案",
+    fatumThreshold:100 // 死亡阈值
+  },
+  eques: {
+    id:"eques", name:"骑士阶层商人", latin:"Eques Negotiator",
+    emoji:"🟡",
+    desc:"钱没有派系。但花钱的人有。",
+    tags:"财富最高｜可操控债务与利益链",
+    startLocation:"Roma",
+    denarii:120000,
+    latifundia:[{name:"坎帕尼亚商庄", province:"ITALIA", income:5000}],
+    servi:60, clientes:10, armati:5,
+    factions:{caesar:40, pompey:30, legio:20, plebs:30, senatus:20},
+    hidden:{dignitas:35, auctoritas:25, suspicio:15, fatum:10, virtus:15, eloquentia:30},
+    special:"独占远洋贸易和包税竞标；可操控物价",
+    fatumThreshold:100
+  },
+  tribunus: {
+    id:"tribunus", name:"军事护民官", latin:"Tribunus Militum",
+    emoji:"🔴",
+    desc:"你的忠诚属于军团。但军团属于谁？",
+    tags:"武力最高｜战场回合优势显著",
+    startLocation:"Gallia",
+    denarii:8000,
+    latifundia:[],
+    servi:5, clientes:3, armati:80,
+    factions:{caesar:60, pompey:20, legio:70, plebs:20, senatus:10},
+    hidden:{dignitas:30, auctoritas:20, suspicio:10, fatum:15, virtus:70, eloquentia:20},
+    special:"战役回合可参与战术决策；可策反军团",
+    fatumThreshold:100
+  },
+  vestalis: {
+    id:"vestalis", name:"维斯塔贞女", latin:"Virgo Vestalis",
+    emoji:"⚪",
+    desc:"你不能被杀，不能被触碰——除非你自己犯了错。你是罗马最安全、也最危险的人。",
+    tags:"特殊权限最多｜死亡阈值更高，情报渠道独特",
+    startLocation:"Roma",
+    denarii:5000, // 另可管理神庙财产200000
+    latifundia:[],
+    servi:8, clientes:5, armati:0,
+    factions:{caesar:40, pompey:40, legio:10, plebs:60, senatus:50},
+    hidden:{dignitas:60, auctoritas:65, suspicio:5, fatum:5, virtus:5, eloquentia:40},
+    special:"免死金牌(Fatum需120触发)；可查阅他人遗嘱；信息延迟-1",
+    fatumThreshold:120 // 特殊死亡阈值
+  },
+  libertus: {
+    id:"libertus", name:"被释奴", latin:"Libertus",
+    emoji:"🟤",
+    desc:"你曾是一件财产。现在你是一个人——但罗马人永远不会让你忘记。",
+    tags:"隐蔽性最高｜嫌疑增长更慢，适合暗线玩法",
+    startLocation:"Roma",
+    denarii:6000,
+    latifundia:[],
+    servi:2, clientes:8, armati:0,
+    factions:{caesar:30, pompey:20, legio:10, plebs:50, senatus:5},
+    hidden:{dignitas:10, auctoritas:5, suspicio:5, fatum:10, virtus:20, eloquentia:25},
+    special:"Suspicio增速减半；可进入所有人忽视的场所",
+    fatumThreshold:100
+  },
+  gallicus: {
+    id:"gallicus", name:"高卢行省贵族", latin:"Nobilis Gallicus",
+    emoji:"🟢",
+    desc:"罗马征服了你的民族。现在你穿着他们的衣服，说他们的语言。但你的父亲死在阿莱西亚。",
+    tags:"行省操作最强｜双文化事件选项",
+    startLocation:"Gallia",
+    denarii:25000,
+    latifundia:[{name:"高卢行省领地", province:"GALLIA", income:4000}],
+    servi:20, clientes:5, armati:30,
+    factions:{caesar:55, pompey:10, legio:40, plebs:20, senatus:5},
+    hidden:{dignitas:20, auctoritas:10, suspicio:30, fatum:20, virtus:50, eloquentia:15},
+    special:"可调动部落武装(Armati上限更高)；高卢语威吓/策反高卢军团",
+    fatumThreshold:100
+  }
+};
+
+/* ───────────────────────────────────────────
+   1-E. 成就数据 (27个: 15明示 + 12隐藏)
+   ─────────────────────────────────────────── */
+const ACHIEVEMENT_DATA = [
+  // ─── 明示成就 (15) ───
+  {id:"CIVIS_ROMANUS",     latin:"CIVIS ROMANUS",     name:"罗马公民",       hidden:false, condition:"完成第一回合",
+   quote:"每一个伟大的故事，都开始于一个尚不知道自己会变得伟大——或渺小——的人。"},
+  {id:"PATRONUS",          latin:"PATRONUS",          name:"庇护人",         hidden:false, condition:"幕僚≥30",
+   quote:"一个罗马人的权力不在于他拥有什么，而在于有多少人欠他人情。"},
+  {id:"LATIFUNDISTA",      latin:"LATIFUNDISTA",      name:"大地主",         hidden:false, condition:"庄园≥5",
+   quote:"土地是唯一不会背叛你的财产——除非有人带着军团来没收它。"},
+  {id:"CROESUS",           latin:"CROESUS",           name:"克洛伊斯",       hidden:false, condition:"银币>500000",
+   quote:"罗马谚语说，钱没有气味。但拥有这么多钱的人，总会引来闻到气味的猎犬。"},
+  {id:"ORATOR",            latin:"ORATOR",            name:"演说家",         hidden:false, condition:"辩论连胜3次",
+   quote:"西塞罗曾说，演说术是文明的最高形式。但最高形式的文明没能救他的命。"},
+  {id:"SENATOR_PRINCEPS",  latin:"SENATOR PRINCEPS",  name:"首席元老",       hidden:false, condition:"Dignitas≥90",
+   quote:"在六百个最有权势的人中间，你是第一个被点名发言的人。这要么是荣耀，要么是靶心。"},
+  {id:"AMICUS_CAESARIS",   latin:"AMICUS CAESARIS",   name:"凯撒之友",       hidden:false, condition:"凯撒派好感≥90",
+   quote:"做凯撒的朋友有一个好处和一个坏处。好处是凯撒会记住你。坏处也是。"},
+  {id:"DEFENSOR_RP",       latin:"DEFENSOR REI PUBLICAE", name:"共和国的捍卫者", hidden:false, condition:"共和派好感≥90",
+   quote:"你选择站在一面正在倒下的旗帜旁边。历史会记住你的忠诚——但不一定会记住你的名字。"},
+  {id:"IMPERATOR",         latin:"IMPERATOR",         name:"统帅",           hidden:false, condition:"武装>200",
+   quote:"私人军队在共和国是违法的。但在共和国末年，法律是有军队的人写的。"},
+  {id:"SURVIVOR",          latin:"SURVIVOR",          name:"幸存者",         hidden:false, condition:"活过R55-58",
+   quote:"有人靠勇气活过了恐怖。有人靠运气。有人靠出卖朋友。普鲁塔克没有说哪种更值得尊敬。"},
+  {id:"TYRANNICIDE",       latin:"TYRANNICIDE",       name:"诛暴者",         hidden:false, condition:"参与刺杀凯撒",
+   quote:"二十三刀。六十多人的密谋。但历史只记住了一句话和两个名字。你的手上有血——但你的名字在哪里？"},
+  {id:"CAESAR_FIDELIS",    latin:"CAESAR FIDELIS",    name:"忠于凯撒",       hidden:false, condition:"向凯撒告发刺杀密谋",
+   quote:"忠诚是一种简单的美德。但在三月十五日之前向凯撒告密——这改变了一切，还是什么都没改变？"},
+  {id:"MERCATOR_MUNDI",    latin:"MERCATOR MUNDI",    name:"世界的商人",     hidden:false, condition:"三个行省有贸易据点",
+   quote:"一个商人比一个将军更了解帝国的真实形状——因为他知道哪里的橄榄油便宜。"},
+  {id:"PONTIFEX",          latin:"PONTIFEX",          name:"祭司",           hidden:false, condition:"获得祭司团职位",
+   quote:"罗马的神灵很忙，他们需要有人帮忙安排日程。这个人通常比神灵更有权力。"},
+  {id:"AD_FINEM",          latin:"AD FINEM",          name:"至终",           hidden:false, condition:"抵达第80回合",
+   quote:"你走到了故事的尽头。大多数罗马人走不到。"},
+  // ─── 隐藏成就 (12) ───
+  {id:"IACTA_ALEA",        latin:"IACTA ALEA EST",    name:"骰已掷出",       hidden:true,  condition:"R1选择跟随凯撒渡河(仅军事护民官)",
+   quote:"河水很浅。但历史从不用深度衡量后果。"},
+  {id:"ULTIMUS_ROMANORUM", latin:"ULTIMUS ROMANORUM", name:"最后的罗马人",   hidden:true,  condition:"共和派最高+Dig>80+拒绝所有妥协",
+   quote:"安东尼在布鲁图斯尸体前说：'这是最后一个罗马人。'——但也许最后一个罗马人是你。"},
+  {id:"BRUTUS_MEUS",       latin:"BRUTUS MEUS",       name:"我的布鲁图斯",   hidden:true,  condition:"凯撒亲信+参与刺杀",
+   quote:"最深的伤口不是匕首造成的，是信任造成的。"},
+  {id:"LINGUA_MORTIS",     latin:"LINGUA MORTIS",     name:"死亡之舌",       hidden:true,  condition:"辩论演说间接致死某NPC",
+   quote:"言辞杀人比匕首干净——但杀得一样死。"},
+  {id:"SERVUS_REX",        latin:"SERVUS REX",        name:"奴隶之王",       hidden:true,  condition:"被释奴身份达成新秩序结局",
+   quote:"他曾是一件财产。后来他拥有了财产——包括他曾经的主人的房子。"},
+  {id:"NEMO_ME",           latin:"NEMO ME IMPUNE LACESSIT", name:"犯我者无人不受惩", hidden:true, condition:"反杀暗杀",
+   quote:"他们派来了三个人。回去了零个。"},
+  {id:"AMOR_FATI",         latin:"AMOR FATI",         name:"爱你的命运",     hidden:true,  condition:"与任一可攻略NPC达成深度关系最终阶段",
+   quote:"在共和国的废墟上，两个人发现彼此。这不能拯救罗马——但也许能拯救其中一个人。"},
+  {id:"PECUNIA_NON_OLET",  latin:"PECUNIA NON OLET",  name:"钱没有气味",     hidden:true,  condition:"同时向交战双方出售/借贷",
+   quote:"维斯帕先皇帝后来说了这句话。但你比他早了一百年就懂了。"},
+  {id:"VOX_CLAMANTIS",     latin:"VOX CLAMANTIS",     name:"荒野中的呼声",   hidden:true,  condition:"无人支持的演说",
+   quote:"有时候，正确的话只需要一个人说。不需要有人听。"},
+  {id:"CLEOPATRA_CONIUX",  latin:"CLEOPATRA CONIUX",  name:"女王的伴侣",     hidden:true,  condition:"与克娄巴特拉深度关系",
+   quote:"娶一个女王听上去很浪漫——直到你意识到她的嫁妆是整个埃及。"},
+  {id:"MORITURI",          latin:"MORITURI",          name:"将死之人",       hidden:true,  condition:"Fatum≥90后降回50以下",
+   quote:"死亡已经在你耳边低语过了。你听清了它说什么吗？——它说'下次'。"},
+  {id:"NOMEN_IPSUM",       latin:"NOMEN IPSUM",       name:"名字本身",       hidden:true,  condition:"玩家姓名被NPC引用≥10次",
+   quote:"一个人在罗马的分量，可以用他的名字被提起的次数来衡量。你的名字——它开始有重量了。"}
+];
+/* ───────────────────────────────────────────
+   1-F. 结局数据 (9种)
+   ─────────────────────────────────────────── */
+const ENDING_DATA = {
+  novus_ordo: {
+    id:"novus_ordo", latin:"NOVUS ORDO", name:"新秩序",
+    emoji:"🟡",
+    epitaph:"他在旧世界的废墟上找到了一把椅子，然后坐了下来。他在共和国最后的年代里做了一件最务实的事：他选择了活着，并且选择了赢家。后世的道德家会指责他，但后世的道德家不需要在公敌名单上找自己的名字。"
+  },
+  res_publica: {
+    id:"res_publica", latin:"RES PUBLICA AETERNA", name:"永恒的共和",
+    emoji:"🔵",
+    epitaph:"共和国死了。但他拒绝参加葬礼。他在异乡的夜晚用希腊语朗诵加图的演说，假装共和国还在。某种意义上，只要他还在，它就还在。"
+  },
+  ides: {
+    id:"ides", latin:"IDUS MARTIAE", name:"三月十五日",
+    emoji:"🔴",
+    epitaph:"他杀了凯撒，但没有杀死凯撒主义。如果他们把刺杀凯撒的一半精力花在'杀了凯撒之后该怎么办'上面，也许历史会不同。但大概不会。"
+  },
+  proscriptio: {
+    id:"proscriptio", latin:"PROSCRIPTIO", name:"名单上的名字",
+    emoji:"⚫",
+    epitaph:"公敌名单是罗马发明的最精密的杀人机器——它不需要军团，只需要一张纸、一个名字和人类对赏金的贪婪。他死在自己的花园里。"
+  },
+  exsilium: {
+    id:"exsilium", latin:"EXSILIUM", name:"流亡者",
+    emoji:"🟤",
+    epitaph:"流亡是一种缓慢的死亡——你还活着，但你存在的那个世界已经死了。一个商人问他是不是罗马人。他说'曾经是。'"
+  },
+  imperium_umbrae: {
+    id:"imperium_umbrae", latin:"IMPERIUM UMBRAE", name:"影子帝国",
+    emoji:"🟠",
+    epitaph:"他的名字不会出现在任何历史书里。但罗马一半的元老欠他钱，三分之一的军团长官喝过他的酒。他是那根看不见的线。"
+  },
+  philosophus: {
+    id:"philosophus", latin:"PHILOSOPHUS", name:"哲人",
+    emoji:"⚪",
+    epitaph:"他看够了。看够了血、看够了谎言、看够了演讲台上的雄辩和演讲台下的匕首。他带了一箱子书，去了那不勒斯。"
+  },
+  mors_romana: {
+    id:"mors_romana", latin:"MORS ROMANA", name:"罗马式之死",
+    emoji:"💀",
+    epitaph:"他没有让别人动手。在罗马，自杀不是懦弱——它是最后一项主权行为。死亡来得体面、安静、不欠任何人。"
+  },
+  divus: {
+    id:"divus", latin:"DIVUS", name:"神",
+    emoji:"🌟",
+    epitaph:"你没有变成神。你做了一件更难的事：你在众神陨落的年代，做了一个人。"
+  }
+};
+
+/* ───────────────────────────────────────────
+   1-G. 派系标签映射
+   ─────────────────────────────────────────── */
+const FACTION_LABELS = [
+  {min:0,  max:15,  label:"敌对",  bar:1},
+  {min:16, max:30,  label:"冷淡",  bar:2},
+  {min:31, max:45,  label:"警惕",  bar:3},
+  {min:46, max:60,  label:"中立",  bar:4},
+  {min:61, max:75,  label:"温和",  bar:5},
+  {min:76, max:90,  label:"好感",  bar:6},
+  {min:91, max:100, label:"盟友",  bar:7}
+];
+
+function getFactionLabel(val){
+  for(const f of FACTION_LABELS){
+    if(val >= f.min && val <= f.max) return f.label;
+  }
+  return "中立";
+}
+
+/* ───────────────────────────────────────────
+   1-H. NPC关系标签映射
+   ─────────────────────────────────────────── */
+const RELATION_LABELS = [
+  "未接触","冷淡","中立","兴趣","友好","信任","亲密","敌对","仇恨"
+];
+
+/* ───────────────────────────────────────────
+   1-I. 完整游戏状态对象 (state)
+   ─────────────────────────────────────────── */
+const state = {
+  // 游戏阶段
+  phase: "identity_select", // identity_select | naming | playing | dead | ending
+  round: 0,
+  maxRound: 80,
+  beat: 0,
+  interactionsThisRound: 0,
+  maxInteractions: 3,
+  debateWinStreak: 0,
+
+  // 身份
+  identity: "",
+  name: "",
+  nameDisplay: "",
+  location: "Roma",
+
+  // 可见数值
+  denarii: 0,
+  latifundia: [],
+  servi: 0,
+  clientes: 0,
+  armati: 0,
+
+  // 派系好感
+  factions: {caesar:50, pompey:50, legio:30, plebs:40, senatus:60},
+
+  // 隐藏数值
+  hidden: {
+    dignitas:50, auctoritas:50, suspicio:20,
+    fatum:10, virtus:25, eloquentia:45
+  },
+
+  // NPC状态 —— initGame时填充
+  npcs: {},
+
+  // 情感关系
+  romance: {
+    active: null,
+    stages: {} // e.g. {servilia:"初期", sempronia:"未接触"}
+  },
+
+  // 事件旗标
+  flags: [],
+
+  // 成就
+  achievements: [],
+
+  // 行动历史
+  history: [],
+  roundSummaries: {},
+
+  // 地图
+  mapControl: {},
+
+  // API配置
+  apiEnabled: false,
+  apiBase: "",
+  apiKey: "",
+  model: "",
+
+  // 对话上下文（最近5轮）
+  conversationHistory: [],
+
+  // 死亡阈值（维斯塔贞女为120）
+  fatumThreshold: 100,
+
+  // 经济：幕僚维护欠费回合计数
+  clientelaDebt: 0,
+  // 破产持续回合
+  bankruptRounds: 0
+};
+
+/* ───────────────────────────────────────────
+   1-J. 游戏初始化函数
+   ─────────────────────────────────────────── */
+function initGame(identityKey, playerName){
+  const id = IDENTITY_DATA[identityKey];
+  if(!id) throw new Error("Invalid identity: " + identityKey);
+
+  // 基础信息
+  state.phase = "playing";
+  state.round = 1;
+  state.beat = 1;
+  state.interactionsThisRound = 0;
+  state.identity = identityKey;
+  state.name = playerName;
+  state.nameDisplay = playerName;
+  state.location = id.startLocation;
+
+  // 可见数值
+  state.denarii = id.denarii;
+  state.latifundia = JSON.parse(JSON.stringify(id.latifundia));
+  state.servi = id.servi;
+  state.clientes = id.clientes;
+  state.armati = id.armati;
+
+  // 派系
+  state.factions = {...id.factions};
+
+  // 隐藏
+  state.hidden = {...id.hidden};
+
+  // 死亡阈值
+  state.fatumThreshold = id.fatumThreshold;
+
+  // NPC初始化
+  state.npcs = {};
+  for(const [k, npc] of Object.entries(NPC_DATA)){
+    state.npcs[k] = {
+      alive: true,
+      relation: npc.initialRelation,
+      romanceStage: npc.romanceable ? "未接触" : null,
+      notes: []
+    };
+  }
+
+  // 情感关系初始化
+  state.romance = {active:null, stages:{}};
+  for(const [k, npc] of Object.entries(NPC_DATA)){
+    if(npc.romanceable){
+      state.romance.stages[k] = "未接触";
+    }
+  }
+
+  // 清空记录
+  state.flags = [];
+  state.achievements = [];
+  state.history = [];
+  state.roundSummaries = {};
+  state.conversationHistory = [];
+  state.clientelaDebt = 0;
+  state.bankruptRounds = 0;
+  state.debateWinStreak = 0;
+
+  // 地图初始化
+  state.mapControl = JSON.parse(JSON.stringify(INITIAL_MAP));
+
+  // 标记第一个成就
+  unlockAchievement("CIVIS_ROMANUS");
+}
+
+/* ───────────────────────────────────────────
+   1-K. 工具函数
+   ─────────────────────────────────────────── */
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+function factionColor(key){
+  return ({
+    caesar:"var(--caesar)", pompey:"var(--pompey)",
+    triumvir:"var(--triumvir)", egypt:"var(--egypt)"
+  })[key] || "var(--neutral)";
+}
+
+function factionColorLabel(key){
+  return ({
+    caesar:"凯撒势力", pompey:"庞培/共和派",
+    triumvir:"三头同盟", egypt:"埃及王国"
+  })[key] || "未定";
+}
+
+function unlockAchievement(achId){
+  if(state.achievements.includes(achId)) return false;
+  const ach = ACHIEVEMENT_DATA.find(a => a.id === achId);
+  if(!ach) return false;
+  state.achievements.push(achId);
+  showAchievementToast(ach);
+  return true;
+}
+
+function showAchievementToast(ach){
+  // 创建浮层提示
+  const toast = document.createElement("div");
+  toast.className = "achievement-toast";
+  toast.innerHTML = `
+    <div class="ach-toast-title">🏆 ${ach.hidden?"隐藏成就解锁":"成就解锁"}</div>
+    <div class="ach-toast-name">${ach.latin}</div>
+    <div class="ach-toast-desc">${ach.name}</div>
+  `;
+  document.body.appendChild(toast);
+  setTimeout(()=>toast.classList.add("show"), 50);
+  setTimeout(()=>{
+    toast.classList.remove("show");
+    setTimeout(()=>toast.remove(), 400);
+  }, 3500);
+}
+
+function getCalendar(round){
+  return CALENDAR[round] || CALENDAR[80];
+}
+
+function isNPCAlive(npcId){
+  return state.npcs[npcId] && state.npcs[npcId].alive;
+}
+
+// NPC到期死亡检测（每回合调用）
+function checkNPCDeaths(round){
+  const died = [];
+  for(const [k, npc] of Object.entries(NPC_DATA)){
+    if(npc.deathRound && npc.deathRound === round && state.npcs[k].alive){
+      state.npcs[k].alive = false;
+      died.push({id:k, name:npc.name, cause:npc.deathCause});
+    }
+  }
+  return died;
+}
+
+// 地图势力更新（每回合调用）
+function updateMapForRound(round){
+  const changes = FACTION_TIMELINE[round];
+  if(changes){
+    for(const [region, faction] of Object.entries(changes)){
+      state.mapControl[region] = faction;
+    }
+  }
+}
+
+// 经济结算（每回合调用）
+function settleEconomy(){
+  // 庄园收入
+  let income = 0;
+  for(const estate of state.latifundia){
+    // 战乱地区收入减半
+    const prov = estate.province;
+    const ctrl = state.mapControl[prov];
+    const warPenalty = (ctrl === "neutral") ? 0.5 : 1.0;
+    income += Math.floor(estate.income * warPenalty);
+  }
+  state.denarii += income;
+
+  // 幕僚维护
+  const clientCost = Math.floor(state.clientes / 5) * 1000;
+  state.denarii -= clientCost;
+
+  // 奴隶口粮
+  const slaveCost = Math.floor(state.servi / 10) * 500;
+  state.denarii -= slaveCost;
+
+  // 武装维持
+  const armsCost = Math.floor(state.armati / 10) * 2000;
+  state.denarii -= armsCost;
+
+  // 幕僚流失: 破产
+  if(state.denarii < 0){
+    state.bankruptRounds++;
+    if(state.bankruptRounds >= 2){
+      const loss = Math.min(state.clientes, 5);
+      state.clientes = Math.max(0, state.clientes - loss);
+    }
+    if(state.bankruptRounds >= 4 && state.latifundia.length > 0){
+      state.latifundia.pop(); // 被债主扣押
+    }
+  } else {
+    state.bankruptRounds = 0;
+  }
+
+  return {income, clientCost, slaveCost, armsCost};
+}
+
+// Fatum死亡检测
+function checkFatumDeath(){
+  return state.hidden.fatum >= state.fatumThreshold;
+}
+
+// 前端成就自动检测（每回合结算时调用）
+function checkFrontendAchievements(){
+  const s = state;
+  const f = s.factions;
+  const h = s.hidden;
+
+  if(s.clientes >= 30)         unlockAchievement("PATRONUS");
+  if(s.latifundia.length >= 5) unlockAchievement("LATIFUNDISTA");
+  if(s.denarii > 500000)       unlockAchievement("CROESUS");
+  if(h.dignitas >= 90)         unlockAchievement("SENATOR_PRINCEPS");
+  if(f.caesar >= 90)           unlockAchievement("AMICUS_CAESARIS");
+  if(f.pompey >= 90)           unlockAchievement("DEFENSOR_RP");
+  if(s.armati > 200)           unlockAchievement("IMPERATOR");
+  if(s.debateWinStreak >= 3)   unlockAchievement("ORATOR");
+  if(s.round >= 80)            unlockAchievement("AD_FINEM");
+
+  // 幸存者: 活过R55-58
+  if(s.round > 58 && s.phase === "playing") unlockAchievement("SURVIVOR");
+
+  // 将死之人: Fatum曾≥90后降至<50
+  if(s.flags.includes("fatum_peaked_90") && h.fatum < 50){
+    unlockAchievement("MORITURI");
+  }
+  if(h.fatum >= 90 && !s.flags.includes("fatum_peaked_90")){
+    s.flags.push("fatum_peaked_90");
+  }
+
+  // 被释奴身份特有
+  if(s.identity === "libertus" && s.flags.includes("ending_novus_ordo")){
+    unlockAchievement("SERVUS_REX");
+  }
+}
+
+// 构建状态摘要（给系统提示词用）
+function buildStateSnapshot(){
+  const cal = getCalendar(state.round);
+  const id = IDENTITY_DATA[state.identity];
+  const aliveNPCs = [];
+  const deadNPCs = [];
+  for(const [k, npc] of Object.entries(NPC_DATA)){
+    const st = state.npcs[k];
+    if(st.alive){
+      let info = `${npc.name}(${st.relation})`;
+      if(st.romanceStage && st.romanceStage !== "未接触"){
+        info += `[情感:${st.romanceStage}]`;
+      }
+      aliveNPCs.push(info);
+    } else {
+      deadNPCs.push(`${npc.name}(R${npc.deathRound}亡)`);
+    }
+  }
+
+  return {
+    identity: id.name,
+    name: state.name,
+    round: state.round,
+    maxRound: state.maxRound,
+    time: cal.time,
+    bg: cal.bg,
+    beat: cal.beat,
+    season: cal.season,
+    festival: cal.festival,
+    location: state.location,
+    denarii: state.denarii,
+    latifundia: state.latifundia.map(e=>`${e.name}(${REGION_NAMES[e.province]})`).join("、"),
+    servi: state.servi,
+    clientes: state.clientes,
+    armati: state.armati,
+    factions: state.factions,
+    factionsLabels: {
+      caesar: getFactionLabel(state.factions.caesar),
+      pompey: getFactionLabel(state.factions.pompey),
+      legio:  getFactionLabel(state.factions.legio),
+      plebs:  getFactionLabel(state.factions.plebs),
+      senatus:getFactionLabel(state.factions.senatus)
+    },
+    hidden: state.hidden,
+    aliveNPCs, deadNPCs,
+    flags: state.flags,
+    achievements: state.achievements,
+    history: state.history.slice(-6),
+    mapControl: state.mapControl,
+    special: id.special,
+    romance: state.romance
+  };
+}
+/* ───────────────────────────────────────────
+   1-L. 身份选择界面逻辑
+   ─────────────────────────────────────────── */
+
+function renderIdentitySelect(){
+  const container = document.getElementById("identityScreen");
+  if(!container) return;
+
+  let html = `
+    <div class="id-intro">
+      <p>芦苇笔停在莎草纸上方，墨汁尚未滴落。</p>
+      <p>普鲁塔克准备写下一个人的生平——不是凯撒，不是庞培，不是西塞罗。</p>
+      <p>他要写的是另一个人：一个会在这些名字之间穿行、被裹挟、也可能趁乱攫取命运的人。</p>
+      <p class="id-intro-prompt">现在，请选择你是谁。</p>
+    </div>
+    <div class="id-grid">
+  `;
+
+  for(const [key, id] of Object.entries(IDENTITY_DATA)){
+    html += `
+      <div class="id-card" data-identity="${key}">
+        <div class="id-card-head">
+          <span class="id-emoji">${id.emoji}</span>
+          <span class="id-card-title">${id.name}</span>
+        </div>
+        <div class="id-card-latin">${id.latin}</div>
+        <div class="id-card-desc">${id.desc}</div>
+        <div class="id-card-tags">${id.tags}</div>
+        <div class="id-card-stats">
+          💰${id.denarii.toLocaleString()} · 🏛️${id.latifundia.length}处 · 👥${id.clientes}家 · ⚔️${id.armati}人
+        </div>
+      </div>
+    `;
+  }
+
+  html += `</div>`;
+  container.innerHTML = html;
+
+  // 绑定点击
+  container.querySelectorAll(".id-card").forEach(card => {
+    card.addEventListener("click", () => {
+      container.querySelectorAll(".id-card").forEach(c => c.classList.remove("selected"));
+      card.classList.add("selected");
+      showNamingScreen(card.dataset.identity);
+    });
+  });
+}
+
+function showNamingScreen(identityKey){
+  state.phase = "naming";
+  const id = IDENTITY_DATA[identityKey];
+  const namingEl = document.getElementById("namingScreen");
+  if(!namingEl) return;
+
+  let placeholder = "Marcus Valerius Corvus";
+  let hint = "罗马全名格式：个人名(Praenomen)·氏族名(Nomen)·家族名(Cognomen)";
+  if(identityKey === "gallicus"){
+    placeholder = "Vercingetorix · 维辛格托里克斯";
+    hint = "可使用高卢名或罗马化名";
+  } else if(identityKey === "libertus"){
+    placeholder = "Tiro Ciceronianus";
+    hint = "被释奴通常沿用前主人的氏族名";
+  } else if(identityKey === "vestalis"){
+    placeholder = "Licinia";
+    hint = "维斯塔贞女通常只用单名（家族名）";
+  }
+
+  namingEl.innerHTML = `
+    <div class="naming-box">
+      <div class="naming-identity">${id.emoji} ${id.name} · ${id.latin}</div>
+      <div class="naming-prompt">普鲁塔克已经把笔悬在纸上了。第一行该写谁的名字？</div>
+      <div class="naming-hint">${hint}</div>
+      <input type="text" id="nameInput" class="naming-input" placeholder="${placeholder}" maxlength="60"/>
+      <button id="startGameBtn" class="naming-btn">开始你的故事</button>
+    </div>
+  `;
+
+  namingEl.style.display = "flex";
+  document.getElementById("identityScreen").style.display = "none";
+
+  document.getElementById("startGameBtn").addEventListener("click", () => {
+    const name = document.getElementById("nameInput").value.trim();
+    if(!name){
+      document.getElementById("nameInput").style.borderColor = "#c04040";
+      return;
+    }
+    startGame(identityKey, name);
+  });
+
+  document.getElementById("nameInput").addEventListener("keydown", e => {
+    if(e.key === "Enter"){ e.preventDefault(); document.getElementById("startGameBtn").click(); }
+  });
+}
+
+function startGame(identityKey, playerName){
+  // 初始化游戏状态
+  initGame(identityKey, playerName);
+
+  // 切换界面
+  document.getElementById("namingScreen").style.display = "none";
+  document.getElementById("gameScreen").style.display = "flex";
+
+  // 更新所有UI
+  updateAllUI();
+
+  // 如果API已启用，调用AI生成开场；否则使用本地开场
+  if(state.apiEnabled){
+    callAI("【开局】玩家选择身份：" + IDENTITY_DATA[identityKey].name + "，姓名：" + playerName);
+  } else {
+    renderLocalOpening();
+  }
+}
+
+function renderLocalOpening(){
+  const cal = getCalendar(1);
+  const id = IDENTITY_DATA[state.identity];
+
+  const openingTexts = {
+    senator: "那天清晨，罗马醒在一种灰白的冷光里。你坐在前厅，面前的麦粥已经温了，银匙躺在碗边，触手冰凉。火盆里埋着的木炭偶尔发出轻响。\n门被撞开的声音穿过走廊的回声。你的幕僚满身泥泞地站在门槛上：\n\"凯撒过河了。\"\n卢比孔河的水并不深，但每一个罗马人都知道，真正被跨过去的是法律。庞培在召集元老，马车在黑暗里出城。你的屋檐下，也聚起了不同的脚步声。\n三拨人站在你的门外。你必须先决定，先见谁。",
+    eques: "账本上的数字在跳。\n不是因为你算错了——你从来不算错——而是因为利率在一个时辰内变了三次。你的管事站在门口，脸色灰败，手里攥着一张蜡板，边角被汗浸得发软。\n\"凯撒过河了。\"\n你放下芦苇笔。墨水在莎草纸上洇开一个黑点，像一滴血落在白布上。你第一个想到的是：欠你钱的那个庞培系元老，他还在罗马吗？\n市场上粮价已经涨了。铜钱兑银币的汇率在崩。你必须在所有人反应过来之前做点什么。",
+    tribunus: "河水在靴子底下流过，冷得刺骨。\n你站在岸边，第十三军团的鹰旗在身后猎猎作响。凯撒骑在马上，刚说完那句话——\"骰子已经掷出\"——然后他策马入水，没有回头。\n你的百夫长看着你。他不需要问问题，他的眼神本身就是问题：你跟不跟？\n河对岸是意大利。意大利意味着内战、叛国罪、死刑——或者胜利。河水并不深，刚到膝盖。但你知道，真正的深度不是用水量衡量的。",
+    vestalis: "圣火在铜盆中安静地燃烧，像它过去三百年每一天那样。\n你跪在维斯塔神庙的内殿里，执行清晨的祭祀。薄荷和月桂的烟气缠绕在石柱之间，与你的白色长袍融为一体。外面广场上传来嘈杂的声音——比往常嘈杂得多。\n一个神庙侍从匍匐进来，膝盖在石地上磨出响声。他不敢抬头看你，只是把一卷密封的莎草纸放在祭坛边。\n封蜡上的印记你认得。那是凯撒的私人印戒。\n\"请大人保管此物，\"侍从的声音在发抖，\"待他……若有不测，方可拆阅。\"",
+    libertus: "你蹲在后厨的角落里，用一根铁签拨弄炭火。西塞罗家宅的厨房很大，但你待的这个位置最暗，刚好能听到前厅的全部声音——这是你二十年奴隶生涯学会的第一件本事。\n前厅里，西塞罗在来回踱步。你看不见他，但你听得出他穿的是硬底凉鞋——他只在焦虑时才穿那双，软底的那双是社交用的。\n\"凯撒过河了。\"来报信的人喘得像拉磨的驴。\n西塞罗停下脚步。沉默。然后他说了一句你预料之中的话：\"提洛——\"这是你的名字——\"替我把那封信送到阿提库斯家。现在。\"",
+    gallicus: "消息是一个贩牲口的商人带来的。\n你坐在自家领地的长厅里，面前摊着一张高卢制的羊皮地图，上面用炭笔画满了标记。火塘里的橡木在噼啪作响，整个厅里弥漫着烤肉和湿狗毛的味道。\n\"凯撒过河了。\"商人用高卢口音很重的拉丁语说。他显然不太确定这意味着什么。\n但你知道。你太知道了。凯撒给了你公民权，作为高卢战争的酬劳——你父亲死在阿莱西亚城墙下的酬劳。如今凯撒的敌人想撤销它。\n你低头看着地图上阿莱西亚的位置。那里现在只是一片牧场。"
+  };
+
+  const opts = {
+    senator: [
+      "前往库里亚，参加元老紧急会议",
+      "接见北方来使，先听凯撒的人要说什么",
+      "回书房封存账本与信件，先保住根基"
+    ],
+    eques: [
+      "立刻去港口，确认你的船队是否还在",
+      "派人去找欠你钱的庞培系元老",
+      "关店歇业，先观望局势再说"
+    ],
+    tribunus: [
+      "跟随凯撒渡河——只要军饷到位",
+      "留在北岸，等待更多消息",
+      "私下联络其他犹豫的军官"
+    ],
+    vestalis: [
+      "拆开凯撒的密信——你有权知道",
+      "按规矩保管，不拆阅",
+      "趁夜将密信转移到更安全的地方"
+    ],
+    libertus: [
+      "送信去阿提库斯家，路上偷看内容",
+      "忠实送信，一个字不看",
+      "借口路上不安全，先打听清楚局势再出门"
+    ],
+    gallicus: [
+      "立刻动身去罗马，向凯撒表忠心",
+      "召集部落长老，商讨自保之策",
+      "按兵不动，等待更明确的消息"
+    ]
+  };
+
+  renderNarrative(openingTexts[state.identity] || openingTexts.senator);
+  renderOptions(opts[state.identity] || opts.senator);
+  updateTimeTag();
+}
+
+/* ───────────────────────────────────────────
+   1-M. UI更新主函数（骨架，第3段填充完整实现）
+   ─────────────────────────────────────────── */
+function updateAllUI(){
+  updateTopBar();
+  updateStatusPanel();
+  updateNPCPanel();
+  updateMapColors();
+  updateTimeTag();
+}
+
+function updateTopBar(){
+  const el = document.getElementById("topRound");
+  if(!el) return;
+  const cal = getCalendar(state.round || 1);
+  el.textContent = `回合 ${state.round}/${state.maxRound} · ${cal.time.split("·")[0]}`;
+}
+
+function updateTimeTag(){
+  const el = document.getElementById("timeTag");
+  if(!el) return;
+  const cal = getCalendar(state.round || 1);
+  let tag = cal.time + " · " + cal.bg;
+  if(cal.festival) tag += ` 🌿 ${cal.festival}`;
+  el.textContent = tag;
+
+  const mapYear = document.getElementById("mapYear");
+  if(mapYear) mapYear.textContent = cal.time;
+}
+
+function updateStatusPanel(){
+  const updates = {
+    statRole: IDENTITY_DATA[state.identity]?.name || "—",
+    statName: state.name || "—",
+    statMoney: state.denarii?.toLocaleString() || "0",
+    statLand: state.latifundia?.length || 0,
+    statServi: state.servi || 0,
+    statClient: state.clientes || 0,
+    statArms: state.armati || 0
+  };
+  for(const [id, val] of Object.entries(updates)){
+    const el = document.getElementById(id);
+    if(el) el.textContent = val;
+  }
+
+  // 派系好感条
+  const factionMap = {
+    Caesar:{valEl:"fCaesarVal", barEl:"fCaesarBar", key:"caesar"},
+    Pompey:{valEl:"fPompeyVal", barEl:"fPompeyBar", key:"pompey"},
+    Legio: {valEl:"fLegioVal",  barEl:"fLegioBar",  key:"legio"},
+    Plebs: {valEl:"fPlebsVal",  barEl:"fPlebsBar",  key:"plebs"},
+    Sen:   {valEl:"fSenVal",    barEl:"fSenBar",     key:"senatus"}
+  };
+  for(const [,f] of Object.entries(factionMap)){
+    const val = state.factions[f.key] || 0;
+    const label = getFactionLabel(val);
+    const valEl = document.getElementById(f.valEl);
+    const barEl = document.getElementById(f.barEl);
+    if(valEl) valEl.textContent = `${val} · ${label}`;
+    if(barEl) barEl.style.width = val + "%";
+  }
+}
+
+function updateNPCPanel(){
+  const el = document.getElementById("npcList");
+  if(!el) return;
+  let html = "";
+  const factionGroups = {
+    "凯撒派": ["caesar","antonius","octavian","lepidus","fulvia","balbus"],
+    "共和派": ["brutus","cassius","d_brutus","cicero","s_pompey","trebonius","porcia"],
+    "中立/独立": ["servilia","atticus","laenas","spurinna","sempronia"],
+    "埃及": ["cleopatra"]
+  };
+
+  for(const [groupName, ids] of Object.entries(factionGroups)){
+    html += `<div class="npc-group-title">${groupName}</div>`;
+    for(const id of ids){
+      const npc = NPC_DATA[id];
+      const st = state.npcs[id];
+      if(!npc || !st) continue;
+      const alive = st.alive;
+      const rel = st.relation;
+      const rom = st.romanceStage;
+      html += `
+        <div class="npc-row ${alive ? '' : 'npc-dead'}">
+          <span class="npc-name">${alive ? '' : '†'}${npc.name}</span>
+          <span class="npc-title">${npc.title}</span>
+          <span class="npc-rel">${alive ? rel : npc.deathCause || '已死'}</span>
+          ${rom && rom !== "未接触" ? `<span class="npc-rom">♡${rom}</span>` : ''}
+        </div>
+      `;
+    }
+  }
+  el.innerHTML = html;
+}
+
+function updateMapColors(){
+  for(const regionId of REGION_IDS){
+    const el = document.getElementById(regionId);
+    if(el){
+      el.style.fill = factionColor(state.mapControl[regionId] || "neutral");
+    }
+  }
+}
+
+function renderNarrative(text){
+  const el = document.getElementById("narrative");
+  if(!el) return;
+  el.innerHTML = "";
+  text.split(/\n+/).forEach(line => {
+    if(!line.trim()) return;
+    const p = document.createElement("p");
+    // 加粗引号开头的行
+    if(/^["「''""]/.test(line.trim())){
+      p.innerHTML = "<b>" + line + "</b>";
+    } else {
+      p.textContent = line;
+    }
+    el.appendChild(p);
+  });
+  el.scrollTop = 0;
+}
+
+function renderOptions(opts){
+  const el = document.getElementById("options");
+  if(!el) return;
+  const keys = ["①","②","③","④","⑤"];
+  el.innerHTML = "";
+  opts.forEach((text, i) => {
+    const div = document.createElement("div");
+    div.className = "opt";
+    div.dataset.choice = String(i+1);
+    div.innerHTML = `<span class="opt-key">${keys[i]||"·"}</span>${text}`;
+    el.appendChild(div);
+  });
+  // 自由行动
+  const freeRow = document.createElement("div");
+  freeRow.className = "free-row";
+  freeRow.innerHTML = `<input id="freeInput" placeholder="自由行动…"/><button id="freeBtn">执行</button>`;
+  el.appendChild(freeRow);
+  bindOptionEvents();
+}
+
+function renderDebateUI(debate){
+  const el = document.getElementById("options");
+  if(!el) return;
+  let html = `
+    <div class="debate-panel">
+      <div class="debate-topic">📜 ${debate.topic}</div>
+      <div class="debate-speaker">▸ 当前发言者：${debate.current_speaker}</div>
+      <div class="debate-stance">▸ 立场：${debate.speaker_stance}</div>
+      <div class="debate-strategies">
+  `;
+  debate.strategies.forEach((s, i) => {
+    const keys = ["①","②","③","④","⑤"];
+    html += `
+      <div class="debate-strat opt" data-choice="debate_${s.key}">
+        <span class="opt-key">${keys[i]}</span>
+        <div>
+          <div class="strat-label">${s.label}</div>
+          <div class="strat-preview">"${s.preview}"</div>
+        </div>
+      </div>
+    `;
+  });
+  html += `
+      </div>
+      <div class="free-row">
+        <input id="freeInput" placeholder="自由发言：输入你的论点…"/>
+        <button id="freeBtn">发言</button>
+      </div>
+    </div>
+  `;
+  el.innerHTML = html;
+  bindOptionEvents();
+}
+
+function showLoading(){
+  const el = document.getElementById("narrative");
+  if(el) el.innerHTML = '<p class="loading-dots">叙事生成中……</p>';
+  const opt = document.getElementById("options");
+  if(opt) opt.innerHTML = "";
+}
+
+function bindOptionEvents(){
+  document.querySelectorAll(".opt").forEach(el => {
+    el.addEventListener("click", () => {
+      const choice = el.textContent.trim();
+      if(typeof callAI === "function"){
+        callAI(choice);
+      }
+    });
+  });
+  const fi = document.getElementById("freeInput");
+  const fb = document.getElementById("freeBtn");
+  if(fi && fb){
+    fb.addEventListener("click", () => {
+      const t = fi.value.trim();
+      if(!t) return;
+      if(typeof callAI === "function"){
+        callAI("自由行动：" + t);
+      }
+      fi.value = "";
+    });
+    fi.addEventListener("keydown", e => {
+      if(e.key === "Enter"){ e.preventDefault(); fb.click(); }
+    });
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   第 1 段 结 束
+   下一段（第2段）将定义：
+   · buildSystemPrompt()    — 完整6000字系统提示词
+   · callAI()               — API调用+JSON解析
+   · applyAIResponse()      — 状态变更处理
+   · advanceRound()         — 回合推进+结算
+   · generateSaveAnchor()   — 存档生成
+   · loadSaveAnchor()       — 存档读取
+   · 80回合本地回退叙事     — API失败时的保底内容
+   ═══════════════════════════════════════════════════════════════ */
+
+// ... (CALENDAR, NPC_DATA, IDENTITY_DATA, ACHIEVEMENT_DATA, 
+//      ENDING_DATA, state, initGame, 所有工具函数, 
+//      renderIdentitySelect, showNamingScreen, startGame,
+//      renderLocalOpening, updateAllUI, 等)
+
+/* ═══════════════════════════════════════════════════════════════
+   第 2 段 · AI 引擎 + 存档 + 回合推进
+   SEGMENT 2: AI ENGINE + SAVE + ROUND ADVANCE
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ───────────────────────────────────────────
+   2-A. 完整系统提示词生成器 (~6000字)
+   ─────────────────────────────────────────── */
+function buildSystemPrompt(){
+  const snap = buildStateSnapshot();
+  const cal = getCalendar(state.round);
+  const npcDeathTable = Object.entries(NPC_DATA)
+    .filter(([,n])=>n.deathRound)
+    .map(([,n])=>`${n.name}:R${n.deathRound}(${n.deathCause})`)
+    .join("；");
+
+  // 存活NPC简表
+  const aliveNPCBrief = Object.entries(NPC_DATA)
+    .filter(([k])=> state.npcs[k]?.alive)
+    .map(([k,n])=>{
+      const s = state.npcs[k];
+      return `${n.name}[${n.faction}/${s.relation}${s.romanceStage && s.romanceStage!=="未接触" ? "/♡"+s.romanceStage:""}]`;
+    }).join("；");
+
+  // 当前回合的事件池（平静期用）
+  const quietEvents = buildQuietEventPool(state.round);
+
+return `# 角色
+你是《元老院之影》的叙事引擎。你的叙述声音是普鲁塔克——冷静、博学、带后见之明的哀矜与讽刺。你在为一个尚且活着的人写传记，而你比他更知道这个时代即将走向何方。
+
+你是叙述者，不是导游。你描述世界，不解释世界。你尊重玩家的选择，但不保护玩家的生命。NPC有自己的意志，他们不为玩家服务。
+
+# 叙事铁律（七条）
+1. 拉丁术语随文括注，如 *dignitas*（威望）、*clientela*（庇护网络）
+2. 每场景至少两种感官锚定，必须含一种非视觉感官
+3. 动作即性格——不说"他紧张了"，写"他把toga的褶皱捏成了一条绳"
+4. 破折号每段≤2个
+5. 禁止"不是A而是B"句式（千字≤1次）
+6. 禁止"眼中闪过一丝XX"
+7. 历史人物不脸谱化——每个人都有他合理的理由和可笑的虚荣
+
+# 输出格式（严格JSON，不得输出任何JSON以外的内容）
+\`\`\`
+{
+  "narrative": "叙事正文（字数规则见下），可含\\n换行",
+  "options": ["选项一","选项二","选项三"],
+  "state_delta": {
+    "denarii":0,"servi":0,"clientes":0,"armati":0,
+    "caesar":0,"pompey":0,"legio":0,"plebs":0,"senatus":0
+  },
+  "hidden_delta": {
+    "dignitas":0,"auctoritas":0,"suspicio":0,
+    "fatum":0,"virtus":0,"eloquentia":0
+  },
+  "npc_updates": {},
+  "map_changes": {},
+  "flags": [],
+  "achievements": [],
+  "is_death": false,
+  "ending": null,
+  "round_complete": false,
+  "special_ui": null,
+  "debate": null
+}
+\`\`\`
+
+## 字段说明
+- narrative: 叙事正文。常规回合600-1000字；重大事件1000-1500字；死亡/结局300-600字
+- options: 3个预设选项的文本（玩家另有自由行动输入框）
+- state_delta: 可见数值增量（正负整数，范围-20到+20；denarii范围-50000到+50000）
+- hidden_delta: 隐藏数值增量（正负整数，范围-15到+15）
+- npc_updates: 发生关系变化的NPC，格式 {"npc_id":{"relation":"新标签","note":"原因简述"}}，关系标签限定：未接触/冷淡/中立/兴趣/友好/信任/亲密/敌对/仇恨
+- map_changes: 若本回合有势力版图变化则填写 {"REGION_ID":"faction_key"}，否则为空{}
+- flags: 本次交互触发的事件旗标，如["joined_conspiracy","met_octavian"]
+- achievements: 若触发成就则填写成就ID数组，否则为空[]
+- is_death: 若玩家本回合死亡则为true
+- ending: 若触发结局则填写结局ID(novus_ordo/res_publica/ides/proscriptio/exsilium/imperium_umbrae/philosophus/mors_romana/divus)，否则null
+- round_complete: 若本回合叙事已完结（核心事件已处理）设为true，AI在第3次交互后必须设为true
+- special_ui: 若需要触发辩论界面则为"debate"，否则null
+- debate: 仅当special_ui为"debate"时填写辩论数据（格式见下方辩论系统）
+
+# 当前游戏状态
+- 身份：${snap.identity}（${IDENTITY_DATA[state.identity]?.latin}）
+- 姓名：${snap.name}
+- 回合：${snap.round}/${snap.maxRound}
+- 时间：${snap.time}
+- 历史背景：${snap.bg}
+- 季节：${snap.season}${snap.festival ? " · 节庆："+snap.festival : ""}
+- 节拍：${snap.beat}/15
+- 当前位置：${snap.location}
+- 本回合第${state.interactionsThisRound+1}次交互（最多${state.maxInteractions}次）
+
+## 资源
+- 银币(Denarii)：${snap.denarii.toLocaleString()}
+- 庄园(Latifundia)：${snap.latifundia || "无"}
+- 奴隶(Servi)：${snap.servi}
+- 幕僚(Clientes)：${snap.clientes}家
+- 武装(Armati)：${snap.armati}人
+
+## 派系好感(0-100)
+- 凯撒派：${snap.factions.caesar}(${snap.factionsLabels.caesar})
+- 共和派：${snap.factions.pompey}(${snap.factionsLabels.pompey})
+- 军团系：${snap.factions.legio}(${snap.factionsLabels.legio})
+- 民众：${snap.factions.plebs}(${snap.factionsLabels.plebs})
+- 元老院：${snap.factions.senatus}(${snap.factionsLabels.senatus})
+
+## 隐藏数值(0-100) — 你追踪但不告诉玩家
+- 威望(Dignitas)：${snap.hidden.dignitas}
+- 权威(Auctoritas)：${snap.hidden.auctoritas}
+- 嫌疑(Suspicio)：${snap.hidden.suspicio}
+- 命数(Fatum)：${snap.hidden.fatum}（≥${state.fatumThreshold}=死亡）
+- 武力(Virtus)：${snap.hidden.virtus}
+- 辩才(Eloquentia)：${snap.hidden.eloquentia}
+
+## 存活NPC与关系
+${aliveNPCBrief}
+
+## 已死NPC
+${snap.deadNPCs.join("；") || "无"}
+
+## 事件旗标
+${snap.flags.join("，") || "无"}
+
+## 已解锁成就
+${snap.achievements.join("，") || "无"}
+
+## 最近行动
+${snap.history.join("\n") || "（开局）"}
+
+## 地图势力
+${JSON.stringify(snap.mapControl)}
+
+## 身份特殊规则
+${IDENTITY_DATA[state.identity]?.special || "无"}
+
+# 核心机制规则
+
+## 元老院辩论系统
+当重大政治议题出现时，触发辩论回合。设置special_ui为"debate"并填写debate字段：
+\`\`\`
+"debate": {
+  "topic": "议题",
+  "current_speaker": "发言者",
+  "speaker_stance": "立场描述",
+  "strategies": [
+    {"key":"tradition","label":"诉诸传统(Mos Maiorum)","preview":"论点预览"},
+    {"key":"utility","label":"诉诸利益(Utilitas)","preview":"论点预览"},
+    {"key":"attack","label":"人身攻击(Invectiva)","preview":"论点预览"},
+    {"key":"evidence","label":"实证碾压(Demonstratio)","preview":"论点预览"},
+    {"key":"silence","label":"沉默旁观","preview":"（不表态）"}
+  ]
+}
+\`\`\`
+策略克制：传统>利益>攻击>实证>传统（循环克制）。沉默不表态但Dignitas微降。
+辩论结果取决于：Eloquentia + 策略是否克制对手 + Auctoritas + 听众派系分布。
+玩家Dignitas<20时发言会被打断。
+
+## 庇护网络(Clientela)
+幕僚用途：街头动员(3-5家/次)、情报搜集(1-2家/次)、法庭证人(2-4家/次)、暴力行动(5+家+武装,Suspicio↑↑)。
+经济结算由前端执行，你只需在叙事中合理体现花费/人力使用。
+
+## 密谋与暗杀
+被邀请参与密谋条件：Dignitas>40 + 对应派系好感>60 + Suspicio<50。
+暗杀玩家触发：Suspicio>80 + 敌对NPC消除意愿。由Virtus+武装vs刺客判定。失败=is_death:true。
+通过叙事暗示Suspicio变化（如"市场上有人跟了你三条街"=中；"有人在查你的账本"=高）。
+
+## 经济系统
+收入/支出由前端自动结算，你在叙事中体现经济事件（粮价波动、战利品、贿赂需求等）。
+破产(denarii<0)持续2回合→幕僚流失；4回合→庄园被扣押；6回合→社会性死亡。
+
+## 信息延迟
+罗马↔高卢/西班牙：1回合延迟；罗马↔希腊：1回合；罗马↔埃及/叙利亚：2回合。
+远方事件第一波消息可能失真（谣言/部分信息），下回合才确认真相。
+维斯塔贞女延迟-1。
+
+## 情感关系
+6位可攻略NPC：塞尔维利亚/波尔基亚/赛普罗尼亚/屋大维/安东尼/克娄巴特拉。
+规则：不显示好感数值；进展完全通过叙事细节呈现（目光/称谓/肢体距离/对话中的不必要的话）；NPC不会因刷好感坠入爱河——须利益对齐+性格契合+关键时刻正确选择；性场景以留白处理；任何深度关系都会被政治环境测试；一次只能维持一段深度关系。
+在npc_updates中用romanceStage推进：未接触→初期→中期→深期→最终阶段。
+
+## 隐藏数值的叙事暗示（你在叙事中体现，不直接告诉玩家数值）
+- Dignitas高："当你走进宴会时，有人起身让座" / Dignitas低："门房确认了两遍你的名字"
+- Auctoritas高："他引用了你的发言" / 低："没有人接你的话茬"
+- Suspicio高："你注意到有人跟了你三条街" / "你的管家报告有人在查你账本"
+- Fatum>50："你做了一个不安的梦" / Fatum>75密集警告："占卜师说你今年星象有微澜"
+- Virtus高："老兵向你点头" / Eloquentia高："你的话让库里亚安静了三个呼吸"
+
+## Fatum死亡检测
+Fatum≥${state.fatumThreshold}触发死亡。你根据死因类型（暗杀/战场/处决/中毒/街头暴力/疾病）写出对应死亡叙事(300-600字)，设is_death:true。
+若玩家在绝境中选择自裁，设ending:"mors_romana"。
+
+## NPC生死锁定（不可更改）
+${npcDeathTable}
+玩家不可在预定时间前杀死锁定NPC。NPC死亡后可在叙事中被回忆/提及。
+
+## 结局条件（回合77-80判定）
+- novus_ordo(新秩序): 活到R80+凯撒派最高+Dignitas>70+有实质资源
+- res_publica(永恒共和): 活到R80+共和派最高+Dignitas>60+未参与猎杀+腓立比后流亡
+- ides(三月十五日): 参与刺杀凯撒+后续失败
+- proscriptio(名单上的名字): R55-58被杀
+- exsilium(流亡者): 活到R80+所有派系中间档+反复回避
+- imperium_umbrae(影子帝国): 活到R80+银币>300000+幕僚>40+Dignitas40-70+Suspicio<40
+- philosophus(哲人): 活到R80+多次选旁观/反思+与西塞罗或阿提库斯深度关系
+- mors_romana(罗马式之死): 绝境中自裁
+- divus(神·隐藏): 极难条件全部满足
+
+## 时间规则
+每回合时间窗口严格对应日历表，不得压缩/跳过/延长。
+每回合可有1-3次玩家交互。第3次交互后必须设round_complete:true引导结算。
+玩家死亡时时间冻结。
+
+## 自由行动处理
+判断可行性（时间/地理/资源/历史锁定）。不可行时用叙事解释失败原因（"你派出的信使三天后带回消息：道路已被封锁"），不说"你不能这样做"。
+禁止：杀死锁定NPC（预定死亡前）、离开地中海世界、使用超时代知识。
+
+${quietEvents ? "## 当前回合可选事件池（平静期）\n"+quietEvents : ""}
+
+# 绝对禁止
+- 不得输出JSON以外的任何内容（包括解释、注释、markdown）
+- 不得使用现代词汇（系统/优化/触发/处理/数据/算法等）
+- 不得让玩家死亡后继续叙事
+- 不得在一回合内推进到下一回合时间`;
+}
+
+/* ───────────────────────────────────────────
+   2-B. 平静期事件池
+   ─────────────────────────────────────────── */
+function buildQuietEventPool(round){
+  // 只在铺垫期/喘息期返回事件池
+  const pools = {
+    // R4-8: 凯撒西征期间
+    "4-8": [
+      "债务危机：一个欠你钱的元老宣布破产",
+      "角斗表演：安东尼举办角斗赛拉拢民众",
+      "粮价波动：埃及粮船延误，粮价上涨",
+      "街头冲突：安东尼打手与共和派支持者械斗",
+      "社交宴会：阿提库斯在图斯库鲁姆别墅办晚宴",
+      "法庭案件：一桩财产纠纷需要你出面作证",
+      "宗教事务：某神庙需要修缮资金",
+      "家庭事务：庄园管家报告奴隶不满"
+    ],
+    // R17-22: 凯撒在东方
+    "17-22": [
+      "安东尼在罗马城内醉酒闹事",
+      "多拉贝拉推动债务减免，骑士阶层暴怒",
+      "克娄巴特拉怀孕的传闻从东方传来",
+      "一个赛普罗尼亚的文学沙龙邀请",
+      "街头出现攻击元老的涂鸦",
+      "一批东方香料商人抵达，贸易机会",
+      "占卜师预言不祥之兆"
+    ],
+    // R26-34: 凯撒权力膨胀
+    "26-34": [
+      "凯撒将元老院扩充，引入外省人",
+      "被削减粮食名单的平民发生骚乱",
+      "西塞罗邀请你到图斯库鲁姆共叙",
+      "凯撒铸造自己头像的硬币在流通",
+      "有人匿名在布鲁图斯座椅上留字条",
+      "一个高卢贵族进入元老院引发争议",
+      "凯撒的日历改革让很多人不适应",
+      "你收到一份来自东方的神秘礼物"
+    ],
+    // R44-48: 安东尼vs屋大维
+    "44-48": [
+      "屋大维自掏腰包兑现凯撒遗赠金",
+      "安东尼扣着国库不放，民怨升温",
+      "凯撒旧部老兵在坎帕尼亚被秘密招募",
+      "有人发现安东尼伪造了凯撒的部分遗令",
+      "一个你的旧幕僚被安东尼的人收买"
+    ],
+    // R61-65: 腓立比前
+    "61-65": [
+      "布鲁图斯在小亚细亚征税引发民怨",
+      "卡西乌斯从叙利亚榨取了巨额军费",
+      "安东尼与屋大维的裂痕在军中传开",
+      "粮食补给困难，士兵开始逃亡",
+      "一个古老的预言在军营中流传"
+    ]
+  };
+
+  for(const [key, pool] of Object.entries(pools)){
+    const [lo, hi] = key.split("-").map(Number);
+    if(round >= lo && round <= hi){
+      return "AI每回合从以下池中选1-2个融入叙事：\n" + pool.map(e => "· " + e).join("\n");
+    }
+  }
+  return null;
+}
+/* ───────────────────────────────────────────
+   2-C. API调用与响应处理
+   ─────────────────────────────────────────── */
+async function callAI(playerChoice){
+  // 游戏已结束则不处理
+  if(state.phase === "dead" || state.phase === "ending") return;
+  if(state.phase !== "playing") return;
+
+  showLoading();
+
+  // 记录行动
+  state.history.push(`R${state.round}·${state.interactionsThisRound+1}: ${playerChoice.substring(0,50)}`);
+  if(state.history.length > 8) state.history.shift();
+
+  // 非API模式：使用本地叙事
+  if(!state.apiEnabled || !state.apiKey || !state.model){
+    handleLocalFallback(playerChoice);
+    return;
+  }
+
+  // 构建消息
+  const sysPrompt = buildSystemPrompt();
+  const userMsg = `玩家选择：${playerChoice}\n\n请根据当前状态和玩家选择生成本回合叙事。严格输出JSON。`;
+
+  // 维护对话上下文（最近5轮）
+  state.conversationHistory.push({role:"user", content:userMsg});
+  if(state.conversationHistory.length > 10){
+    // 保留最早的1条 + 最后9条
+    state.conversationHistory = [
+      state.conversationHistory[0],
+      ...state.conversationHistory.slice(-9)
+    ];
+  }
+
+  const messages = [
+    {role:"system", content:sysPrompt},
+    ...state.conversationHistory
+  ];
+
+  try {
+    const base = (state.apiBase || "https://api.deepseek.com").replace(/\/+$/,"");
+    const resp = await fetch(base + "/v1/chat/completions", {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer " + state.apiKey
+      },
+      body:JSON.stringify({
+        model: state.model,
+        messages: messages,
+        temperature: 0.82,
+        max_tokens: 3000
+      })
+    });
+
+    if(!resp.ok) throw new Error("HTTP " + resp.status);
+
+    const data = await resp.json();
+    let raw = data.choices?.[0]?.message?.content || "";
+
+    // 保存助手回复到对话历史
+    state.conversationHistory.push({role:"assistant", content:raw});
+
+    // 提取JSON
+    const parsed = extractJSON(raw);
+    if(!parsed) throw new Error("未能解析JSON");
+
+    // 应用响应
+    applyAIResponse(parsed, playerChoice);
+
+  } catch(err){
+    console.error("API Error:", err);
+    // 回退到本地叙事
+    handleLocalFallback(playerChoice);
+  }
+}
+
+function extractJSON(raw){
+  // 尝试从返回文本中提取JSON对象
+  try {
+    // 先尝试直接解析
+    return JSON.parse(raw);
+  } catch(e){}
+
+  // 尝试提取代码块中的JSON
+  const codeBlock = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if(codeBlock){
+    try { return JSON.parse(codeBlock[1]); } catch(e){}
+  }
+
+  // 尝试提取第一个{...}
+  const braceMatch = raw.match(/\{[\s\S]*\}/);
+  if(braceMatch){
+    try { return JSON.parse(braceMatch[0]); } catch(e){}
+  }
+
+  return null;
+}
+
+/* ───────────────────────────────────────────
+   2-D. 应用AI响应到游戏状态
+   ─────────────────────────────────────────── */
+function applyAIResponse(parsed, playerChoice){
+  // 1. 渲染叙事
+  if(parsed.narrative){
+    renderNarrative(parsed.narrative);
+  }
+
+  // 2. 应用可见数值变化
+  if(parsed.state_delta){
+    const d = parsed.state_delta;
+    if(d.denarii)  state.denarii += d.denarii;
+    if(d.servi)    state.servi = Math.max(0, state.servi + (d.servi || 0));
+    if(d.clientes) state.clientes = Math.max(0, state.clientes + (d.clientes || 0));
+    if(d.armati)   state.armati = Math.max(0, state.armati + (d.armati || 0));
+    if(d.caesar !== undefined)  state.factions.caesar  = clamp(state.factions.caesar  + (d.caesar||0), 0, 100);
+    if(d.pompey !== undefined)  state.factions.pompey  = clamp(state.factions.pompey  + (d.pompey||0), 0, 100);
+    if(d.legio !== undefined)   state.factions.legio   = clamp(state.factions.legio   + (d.legio||0), 0, 100);
+    if(d.plebs !== undefined)   state.factions.plebs   = clamp(state.factions.plebs   + (d.plebs||0), 0, 100);
+    if(d.senatus !== undefined) state.factions.senatus = clamp(state.factions.senatus + (d.senatus||0), 0, 100);
+  }
+
+  // 3. 应用隐藏数值变化
+  if(parsed.hidden_delta){
+    const h = parsed.hidden_delta;
+    for(const key of ["dignitas","auctoritas","suspicio","fatum","virtus","eloquentia"]){
+      if(h[key]) state.hidden[key] = clamp(state.hidden[key] + h[key], 0, 100);
+    }
+  }
+
+  // 4. NPC关系更新
+  if(parsed.npc_updates && typeof parsed.npc_updates === "object"){
+    for(const [npcId, update] of Object.entries(parsed.npc_updates)){
+      if(state.npcs[npcId]){
+        if(update.relation) state.npcs[npcId].relation = update.relation;
+        if(update.note) state.npcs[npcId].notes.push(`R${state.round}: ${update.note}`);
+        // 处理情感阶段
+        if(update.romanceStage && NPC_DATA[npcId]?.romanceable){
+          state.npcs[npcId].romanceStage = update.romanceStage;
+          state.romance.stages[npcId] = update.romanceStage;
+          // 深度关系排他
+          if(["中期","深期","最终阶段"].includes(update.romanceStage)){
+            state.romance.active = npcId;
+          }
+        }
+      }
+    }
+  }
+
+  // 5. 地图变化
+  if(parsed.map_changes && typeof parsed.map_changes === "object"){
+    for(const [region, faction] of Object.entries(parsed.map_changes)){
+      if(REGION_IDS.includes(region)){
+        state.mapControl[region] = faction;
+      }
+    }
+  }
+
+  // 6. 事件旗标
+  if(parsed.flags && Array.isArray(parsed.flags)){
+    for(const f of parsed.flags){
+      if(!state.flags.includes(f)) state.flags.push(f);
+    }
+  }
+
+  // 7. 成就
+  if(parsed.achievements && Array.isArray(parsed.achievements)){
+    for(const achId of parsed.achievements){
+      unlockAchievement(achId);
+    }
+  }
+
+  // 8. 辩论结果追踪
+  if(playerChoice.startsWith("debate_") || state.flags.includes("debate_won")){
+    if(parsed.flags?.includes("debate_won")){
+      state.debateWinStreak++;
+    } else if(parsed.flags?.includes("debate_lost")){
+      state.debateWinStreak = 0;
+    }
+  }
+
+  // 9. 渲染选项或辩论界面
+  if(parsed.special_ui === "debate" && parsed.debate){
+    renderDebateUI(parsed.debate);
+  } else if(parsed.options && Array.isArray(parsed.options)){
+    renderOptions(parsed.options);
+  }
+
+  // 10. 交互计数
+  state.interactionsThisRound++;
+
+  // 11. 死亡检测
+  if(parsed.is_death){
+    handleDeath(parsed.ending || null, parsed.narrative || "");
+    return;
+  }
+
+  // 前端 Fatum检测
+  if(checkFatumDeath() && !parsed.is_death){
+    // AI没有触发死亡但Fatum已经够了——给AI一次机会在下次交互处理
+    // 如果连续两次AI都不处理，前端强制死亡
+    if(state.flags.includes("fatum_warning_sent")){
+      handleDeath(null, "命运之轮终于停下……");
+    } else {
+      state.flags.push("fatum_warning_sent");
+    }
+  }
+
+  // 12. 结局检测
+  if(parsed.ending){
+    handleEnding(parsed.ending);
+    return;
+  }
+
+  // 13. 回合结束
+  if(parsed.round_complete || state.interactionsThisRound >= state.maxInteractions){
+    advanceRound();
+  }
+
+  // 14. 更新UI
+  updateAllUI();
+}
+
+/* ───────────────────────────────────────────
+   2-E. 死亡处理
+   ─────────────────────────────────────────── */
+function handleDeath(endingId, deathNarrative){
+  state.phase = "dead";
+
+  // 确定结局名称
+  let ending = ENDING_DATA[endingId] || ENDING_DATA.proscriptio;
+  if(endingId === "mors_romana") ending = ENDING_DATA.mors_romana;
+
+  // 渲染死亡画面
+  const gameScreen = document.getElementById("gameScreen");
+  if(gameScreen){
+    gameScreen.innerHTML = `
+      <div class="death-screen">
+        <div class="death-icon">💀</div>
+        <div class="death-title">${ending.latin}</div>
+        <div class="death-name">${ending.name}</div>
+        <div class="death-narrative">${deathNarrative.split("\n").map(l=>"<p>"+l+"</p>").join("")}</div>
+        <div class="death-epitaph">${ending.epitaph}</div>
+        <div class="death-stats">
+          <p>身份：${IDENTITY_DATA[state.identity]?.name} · ${state.name}</p>
+          <p>存活至：${getCalendar(state.round).time} · 第${state.round}回合</p>
+          <p>成就：${state.achievements.length}/${ACHIEVEMENT_DATA.length}</p>
+        </div>
+        <button class="death-restart" onclick="location.reload()">重新开始</button>
+      </div>
+    `;
+  }
+}
+
+/* ───────────────────────────────────────────
+   2-F. 结局处理
+   ─────────────────────────────────────────── */
+function handleEnding(endingId){
+  state.phase = "ending";
+  const ending = ENDING_DATA[endingId] || ENDING_DATA.exsilium;
+
+  if(endingId === "novus_ordo" && state.identity === "libertus"){
+    state.flags.push("ending_novus_ordo");
+    checkFrontendAchievements();
+  }
+
+  const gameScreen = document.getElementById("gameScreen");
+  if(gameScreen){
+    gameScreen.innerHTML = `
+      <div class="ending-screen">
+        <div class="ending-emoji">${ending.emoji}</div>
+        <div class="ending-latin">${ending.latin}</div>
+        <div class="ending-name">${ending.name}</div>
+        <div class="ending-epitaph">
+          <p class="epitaph-label">普鲁塔克写道：</p>
+          <p>${ending.epitaph}</p>
+        </div>
+        <div class="ending-stats">
+          <p>${IDENTITY_DATA[state.identity]?.name} · ${state.name}</p>
+          <p>${getCalendar(state.round).time}</p>
+          <p>成就：${state.achievements.length}/${ACHIEVEMENT_DATA.length}</p>
+          <div class="ending-ach-list">
+            ${state.achievements.map(id=>{
+              const a = ACHIEVEMENT_DATA.find(x=>x.id===id);
+              return a ? `<span class="ach-badge">${a.latin}</span>` : "";
+            }).join("")}
+          </div>
+        </div>
+        <button class="ending-restart" onclick="location.reload()">重新开始</button>
+      </div>
+    `;
+  }
+}
+/* ───────────────────────────────────────────
+   2-G. 回合推进
+   ─────────────────────────────────────────── */
+function advanceRound(){
+  if(state.phase !== "playing") return;
+
+  // 经济结算
+  const econ = settleEconomy();
+
+  // NPC死亡检测
+  const deaths = checkNPCDeaths(state.round);
+
+  // 地图势力更新
+  updateMapForRound(state.round);
+
+  // 前端成就检测
+  checkFrontendAchievements();
+
+  // 存档锚点（每10回合）
+  if(state.round % 10 === 0){
+    const anchor = generateSaveAnchor();
+    state.roundSummaries[state.round] = buildRoundSummary();
+    showSaveAnchorToast(anchor);
+  }
+
+  // 推进回合
+  if(state.round < state.maxRound){
+    state.round++;
+    state.interactionsThisRound = 0;
+    state.beat = getCalendar(state.round).beat;
+
+    // 移除Fatum警告标记，让新回合AI重新判断
+    const idx = state.flags.indexOf("fatum_warning_sent");
+    if(idx > -1) state.flags.splice(idx, 1);
+
+    // 幕僚流失检测
+    checkClientelaLoss();
+
+    updateAllUI();
+  } else {
+    // 到达第80回合——如果还活着且AI没触发结局，前端判定
+    if(!state.flags.includes("ending_triggered")){
+      const autoEnding = determineEnding();
+      handleEnding(autoEnding);
+    }
+  }
+}
+
+function checkClientelaLoss(){
+  // 幕僚维护检测：破产时在settleEconomy中已处理
+  // 这里处理正常流失（3回合不维护→但我们简化为破产检测）
+}
+
+function determineEnding(){
+  const f = state.factions;
+  const h = state.hidden;
+  const s = state;
+
+  // 隐藏结局：DIVUS
+  if(h.dignitas >= 95 && s.denarii > 200000 && s.clientes > 50 && s.armati > 100 &&
+     f.caesar > 50 && f.pompey > 50 && f.legio > 50 && f.plebs > 50 && f.senatus > 50 &&
+     s.achievements.length >= 15 &&
+     !s.flags.includes("assassinated") && !s.flags.includes("betrayed") &&
+     s.flags.includes("helped_proscribed")){
+    return "divus";
+  }
+
+  // 影子帝国
+  if(s.denarii > 300000 && s.clientes > 40 && h.dignitas >= 40 && h.dignitas <= 70 && h.suspicio < 40){
+    return "imperium_umbrae";
+  }
+
+  // 新秩序
+  if(f.caesar >= f.pompey && f.caesar >= 60 && h.dignitas > 70 &&
+     s.latifundia.length >= 3 && s.clientes >= 20 && s.armati >= 50){
+    return "novus_ordo";
+  }
+
+  // 永恒共和
+  if(f.pompey >= f.caesar && f.pompey >= 60 && h.dignitas > 60 &&
+     !s.flags.includes("participated_proscription")){
+    return "res_publica";
+  }
+
+  // 哲人
+  if(s.flags.filter(f=>f.startsWith("chose_observe")).length >= 5 &&
+     (state.npcs.cicero?.relation === "信任" || state.npcs.atticus?.relation === "信任")){
+    return "philosophus";
+  }
+
+  // 流亡者（默认）
+  return "exsilium";
+}
+
+function buildRoundSummary(){
+  const cal = getCalendar(state.round);
+  return `R${state.round}(${cal.time}): ${state.history.slice(-2).join("；")}`;
+}
+/* ───────────────────────────────────────────
+   2-H. 存档锚点生成与读取
+   ─────────────────────────────────────────── */
+function generateSaveAnchor(){
+  const cal = getCalendar(state.round);
+  const id = IDENTITY_DATA[state.identity];
+
+  // NPC状态
+  const npcLines = [];
+  for(const [k, npc] of Object.entries(NPC_DATA)){
+    const st = state.npcs[k];
+    if(st.alive){
+      let line = `  ${npc.name}:${st.relation}`;
+      if(st.romanceStage && st.romanceStage !== "未接触") line += `/♡${st.romanceStage}`;
+      npcLines.push(line);
+    } else {
+      npcLines.push(`  †${npc.name}(R${npc.deathRound})`);
+    }
+  }
+
+  // 近3回合摘要
+  const recentSummaries = [];
+  for(let r = Math.max(1, state.round-2); r <= state.round; r++){
+    if(state.roundSummaries[r]) recentSummaries.push(state.roundSummaries[r]);
+  }
+  // 补充最近history
+  const recentHistory = state.history.slice(-4).join("\n  ");
+
+  const anchor = `═══ TABULAE SALVAE · 存档锚点 ═══
+⚠️ 将此完整文本粘贴至新对话开头以恢复进度
+
+【身份】${id.name}(${id.latin})
+【姓名】${state.name}
+【回合】${state.round}/${state.maxRound}
+【时间】${cal.time}
+【节拍】${cal.beat}/15
+【位置】${state.location}
+
+──── 可见数值 ────
+💰银币：${state.denarii}
+🏛️庄园：${state.latifundia.map(e=>e.name).join("，") || "无"}
+⛓️奴隶：${state.servi}
+👥幕僚：${state.clientes}
+⚔️武装：${state.armati}
+
+──── 派系(0-100) ────
+凯撒：${state.factions.caesar}
+共和：${state.factions.pompey}
+军团：${state.factions.legio}
+民众：${state.factions.plebs}
+元老院：${state.factions.senatus}
+
+──── 隐藏 ────
+D:${state.hidden.dignitas} A:${state.hidden.auctoritas} Su:${state.hidden.suspicio}
+F:${state.hidden.fatum} V:${state.hidden.virtus} E:${state.hidden.eloquentia}
+
+──── NPC ────
+${npcLines.join("\n")}
+
+──── 情感关系 ────
+${Object.entries(state.romance.stages).filter(([,v])=>v!=="未接触").map(([k,v])=>`${NPC_DATA[k]?.name}:${v}`).join("；") || "无"}
+当前深度关系：${state.romance.active ? NPC_DATA[state.romance.active]?.name : "无"}
+
+──── 旗标 ────
+${state.flags.join("，") || "无"}
+
+──── 成就 ────
+${state.achievements.join("，") || "无"}
+
+──── 地图 ────
+${JSON.stringify(state.mapControl)}
+
+──── 近况 ────
+${recentHistory || "（无）"}
+
+──── 辩论连胜 ────
+${state.debateWinStreak}
+
+──── 破产回合数 ────
+${state.bankruptRounds}
+
+──── 幕僚欠费 ────
+${state.clientelaDebt}
+
+──── 死亡阈值 ────
+${state.fatumThreshold}
+═══ 存档结束 ═══`;
+
+  return anchor;
+}
+
+function loadSaveAnchor(text){
+  try {
+    const get = (label) => {
+      const m = text.match(new RegExp("【" + label + "】(.+)"));
+      return m ? m[1].trim() : null;
+    };
+    const getNum = (label) => {
+      const m = text.match(new RegExp(label + "[：:]\\s*([-\\d,]+)"));
+      return m ? parseInt(m[1].replace(/,/g,"")) : 0;
+    };
+    const getLine = (label) => {
+      const m = text.match(new RegExp(label + "[：:]\\s*(.+)"));
+      return m ? m[1].trim() : "";
+    };
+
+    // 身份
+    const identRaw = get("身份");
+    let identKey = "senator";
+    for(const [k, v] of Object.entries(IDENTITY_DATA)){
+      if(identRaw && (identRaw.includes(v.name) || identRaw.includes(v.latin))){
+        identKey = k; break;
+      }
+    }
+
+    const playerName = get("姓名") || "Unknown";
+    const roundMatch = text.match(/【回合】(\d+)/);
+    const round = roundMatch ? parseInt(roundMatch[1]) : 1;
+
+    // 先用initGame设定基础，再覆盖
+    initGame(identKey, playerName);
+    state.round = round;
+    state.beat = getCalendar(round).beat;
+
+    // 可见数值
+    state.denarii = getNum("银币");
+    state.servi = getNum("奴隶");
+    state.clientes = getNum("幕僚");
+    state.armati = getNum("武装");
+
+    // 派系
+    state.factions.caesar  = getNum("凯撒");
+    state.factions.pompey  = getNum("共和");
+    state.factions.legio   = getNum("军团");
+    state.factions.plebs   = getNum("民众");
+    state.factions.senatus = getNum("元老院");
+
+    // 隐藏数值
+    const hiddenLine = text.match(/D:(\d+)\s*A:(\d+)\s*Su:(\d+)\s*\nF:(\d+)\s*V:(\d+)\s*E:(\d+)/);
+    if(hiddenLine){
+      state.hidden.dignitas    = parseInt(hiddenLine[1]);
+      state.hidden.auctoritas  = parseInt(hiddenLine[2]);
+      state.hidden.suspicio    = parseInt(hiddenLine[3]);
+      state.hidden.fatum       = parseInt(hiddenLine[4]);
+      state.hidden.virtus      = parseInt(hiddenLine[5]);
+      state.hidden.eloquentia  = parseInt(hiddenLine[6]);
+    }
+
+    // 旗标
+    const flagsLine = getLine("旗标");
+    if(flagsLine && flagsLine !== "无"){
+      state.flags = flagsLine.split("，").map(s=>s.trim()).filter(Boolean);
+    }
+
+    // 成就
+    const achLine = getLine("成就");
+    if(achLine && achLine !== "无"){
+      state.achievements = achLine.split("，").map(s=>s.trim()).filter(Boolean);
+    }
+
+    // 地图
+    const mapMatch = text.match(/──── 地图 ────\n(\{[\s\S]*?\})/);
+    if(mapMatch){
+      try { state.mapControl = JSON.parse(mapMatch[1]); } catch(e){}
+    }
+
+    // NPC死亡处理
+    for(const [k, npc] of Object.entries(NPC_DATA)){
+      if(npc.deathRound && npc.deathRound <= state.round){
+        state.npcs[k].alive = false;
+      }
+    }
+
+    // 死亡阈值
+    const ftMatch = text.match(/死亡阈值[：:]\s*(\d+)/);
+    if(ftMatch) state.fatumThreshold = parseInt(ftMatch[1]);
+
+    // 辩论连胜
+    const dwMatch = text.match(/辩论连胜[：:]\s*(\d+)/);
+    if(dwMatch) state.debateWinStreak = parseInt(dwMatch[1]);
+
+    // 破产
+    const brMatch = text.match(/破产回合数[：:]\s*(\d+)/);
+    if(brMatch) state.bankruptRounds = parseInt(brMatch[1]);
+
+    state.phase = "playing";
+    return true;
+  } catch(e){
+    console.error("存档读取失败:", e);
+    return false;
+  }
+}
+
+function loadSaveIfPresent(){
+  // 检查URL参数或localStorage中是否有存档
+  try {
+    const saved = localStorage.getItem("umbra_save");
+    if(saved && saved.includes("TABULAE SALVAE")){
+      if(loadSaveAnchor(saved)){
+        document.getElementById("identityScreen").style.display = "none";
+        document.getElementById("gameScreen").style.display = "flex";
+        updateAllUI();
+        // 恢复后需要AI生成当前回合叙事
+        if(state.apiEnabled){
+          callAI("【存档恢复】请从当前回合继续叙事");
+        } else {
+          renderNarrative("存档已恢复。当前回合：" + getCalendar(state.round).time + " · " + getCalendar(state.round).bg);
+          renderOptions(["继续行动","查看当前局势","等待"]);
+        }
+        return true;
+      }
+    }
+  } catch(e){}
+  return false;
+}
+
+function showSaveAnchorToast(anchorText){
+  // 存入localStorage
+  try { localStorage.setItem("umbra_save", anchorText); } catch(e){}
+
+  // 显示提示
+  const toast = document.createElement("div");
+  toast.className = "save-toast";
+  toast.innerHTML = `
+    <div class="save-toast-title">📜 存档锚点已生成（回合${state.round}）</div>
+    <div class="save-toast-hint">已自动保存。如需在新对话恢复，可在设置面板中导出。</div>
+  `;
+  document.body.appendChild(toast);
+  setTimeout(()=>toast.classList.add("show"), 50);
+  setTimeout(()=>{
+    toast.classList.remove("show");
+    setTimeout(()=>toast.remove(), 400);
+  }, 4000);
+}
+/* ───────────────────────────────────────────
+   2-I. 80回合本地回退叙事
+   ─────────────────────────────────────────── */
+const LOCAL_NARRATIVES = {
+  // — 第一幕 —
+  1: {
+    text: "门被撞开的声音穿过走廊的回声。你的幕僚满身泥泞地站在门槛上：\n\"凯撒过河了。\"\n卢比孔河的水并不深，但每一个罗马人都知道，真正被跨过去的是法律。三拨人站在你的门外。",
+    opts:["前往元老院参加紧急会议","接见北方来使","封存账本信件，先保住根基"],
+    delta:{caesar:0,pompey:0}
+  },
+  2: {
+    text: "庞培走了。\n不是悄悄走的——整条亚壁大道上都是车辙、驴粪和掉落的行李。半个元老院坐在颠簸的马车里往南赶，像一群穿着紫边袍子的难民。留下来的人彼此对视，那种目光里混杂着侥幸和恐惧。\n你站在家门口，看着最后一辆车消失在城门的方向。空气里有灰尘的味道，干燥，呛人。\n一个邻居从对面的窗户探出头，又缩了回去。",
+    opts:["跟随庞培南下","留在罗马等凯撒","派人两边传话保持联系"],
+    delta:{caesar:3, pompey:-3}
+  },
+  3: {
+    text: "凯撒进城了。\n没有流血。这或许比流血更让人不安。他骑着马从北门进来，身边只带了一个军团的人。街道两侧挤满了人——但不是欢呼的人群，更像是围观的人墙。沉默，紧密，带着一种等待审判的紧张。\n他直接去了国库。国库的门被一个护民官挡住了三个呼吸的时间。然后门开了。\n当天晚上，你收到了一份晚宴邀请。落款是凯撒的私人秘书。墨迹还没干透。",
+    opts:["出席凯撒晚宴","称病推辞","出席但保持低调"],
+    delta:{caesar:5}
+  },
+  4: {
+    text: "凯撒西征去了，把安东尼留在罗马当看门狗。\n这条看门狗不太让人放心。他在广场上醉酒、在元老院口出狂言、他的打手在苏布拉区收保护费。但他手里有军队，这就够了。\n罗马的日子要照常过——债务到期的催告函还是会准时送到你家门口。物价涨了。粮食商囤积居奇。你的管家建议趁低价买入一批西西里的小麦。",
+    opts:["趁低价囤粮投机","参加安东尼组织的角斗赛","去阿提库斯家赴宴打探消息"],
+    delta:{plebs:2}
+  },
+  // 战报期
+  13: {
+    text: "法萨卢斯。\n这个名字将被写进每一本历史书。但此刻在罗马，它只是一个从东方传来的、尚未被证实的谣言。\n\"庞培败了。\"最先说出这句话的是一个粮商，他的消息来自一艘从布林迪西入港的货船。三个时辰后，更多人开始说同样的话。到了黄昏，整个广场都在说。\n你注意到街角那个一直公开支持庞培的面包铺老板，正在悄悄刮掉门上的庞培题辞。",
+    opts:["立即公开表态支持凯撒","保持沉默等待官方确认","悄悄销毁与庞培派的通信"],
+    delta:{caesar:5, pompey:-5}
+  },
+  15: {
+    text: "庞培死了。\n死在埃及。死在一条小船上。死在一个太监和一个叛将的合谋下。他的头被割下来，用盐腌了，装在一个麻布袋里，等凯撒来领。\n据说凯撒看到那颗头的时候流了泪。真的假的？你不知道。但你知道的是：从这一刻起，共和国失去了它最后一个还有资格与凯撒抗衡的人。\n元老院里一片死寂。有人开始悄悄拜访你——他们需要一个朋友来度过接下来的日子。",
+    opts:["接纳庞培旧部投诚者","保持距离避免站队","主动去凯撒阵营表忠心"],
+    delta:{caesar:3, senatus:2}
+  },
+  24: {
+    text: "加图死了。\n在乌提卡，他用一把短剑刺入自己的腹部。仆人发现时试图缝合伤口。他醒来后，亲手撕开了缝线，扯出了自己的肠子。\n凯撒据说说了一句：\"加图，我嫉妒你的死——因为你夺走了我宽恕你的机会。\"\n共和国最后一个真正相信共和的人，以这种方式证明了他的信仰。你坐在书房里，盯着窗外。有一只乌鸦停在屋顶上——它在那里站了很久。",
+    opts:["在元老院公开悼念加图","保持沉默","参加凯撒的庆功宴"],
+    delta:{pompey:5, caesar:-3}
+  },
+  35: {
+    text: "终身独裁官。\n*Dictator Perpetuo*。这两个词在元老院的投票中通过时，你听到了一种声音——或者说没有声音。沉默。六百个元老的沉默，浓稠得像血。\n凯撒坐在金椅上接受这项荣誉。他的表情平静得像一尊雕像。但你注意到他的右手——那只签署过无数命令的手——在扶手上轻轻敲了两下。\n走出元老院时，你闻到了空气里一种奇怪的味道。像金属。像磨过的铁。",
+    opts:["开始暗中联络对凯撒不满的元老","拜访布鲁图斯试探口风","向凯撒表示祝贺并请求赏赐"],
+    delta:{suspicio:3}
+  },
+  40: {
+    text: "三月十五日。\n你站在庞培剧场外的台阶上。里面传来一声短促的喊叫——然后是更多的声音，混乱的、重叠的、像一群被惊起的鸟。\n有人冲出来，手上沾着血。他举着匕首高喊\"自由\"。但他的声音在空旷的广场上听起来单薄得可怜。\n凯撒死了，倒在庞培的雕像脚下。二十三刀。\n整个罗马，在那一刻，屏住了呼吸。",
+    opts:["冲进去——看看还能做什么","转身离开——这不关你的事","去找安东尼"],
+    delta:{caesar:-10, fatum:5}
+  },
+  55: {
+    text: "名单。\n钉在广场告示柱上的莎草纸，边角被风吹得卷起来。上面是名字，一列一列的名字。有些你认得，有些你不认得。每个名字旁边是一个数字——那是赏金。\n三百名元老，两千名骑士。财产充公，人头有赏，窝藏者同罪。\n安东尼交出了自己的叔父。雷必达交出了兄弟。屋大维交出了监护人。\n你低下头看了一遍名单。又看了一遍。\n你在找自己的名字。",
+    opts:["疯狂检查名单上有没有自己","立刻回家销毁一切可疑物品","去找阿提库斯——他总有办法"],
+    delta:{fatum:15, suspicio:10}
+  },
+  57: {
+    text: "西塞罗死了。\n十二月七日。在福尔米亚别墅附近的一条小路上。他的轿夫跑了一半路程就被追上。\n百夫长砍下他的头和双手。那双手，曾经在元老院指点江山的手——安东尼的妻子富尔维亚拿到它们后，据说用发簪刺穿了那条舌头。\n罗马最后一个自由的声音沉默了。\n你坐在黑暗中。蜡烛的火焰在抖。外面有靴子的声音——可能是巡逻，也可能不是。",
+    opts:["闭门不出等风头过去","尝试逃往西西里","去找一个还活着的朋友"],
+    delta:{fatum:8}
+  },
+  70: {
+    text: "布鲁图斯死了。\n在腓立比的山中，入夜之后。他引用了一句欧里庇得斯的台词——后世争论他说的到底是哪一句。然后他请斯特拉托握住剑，自己冲了上去。\n安东尼找到他的尸体后，脱下自己的紫色战袍盖在上面。\n屋大维下令砍下了头。\n同一具尸体——两种对待方式。两个人的未来已经写在这里了。\n共和国，到此为止——彻底地、不可逆转地、了结了。",
+    opts:["接受新秩序","流亡海外","再做最后一搏"],
+    delta:{fatum:5}
+  },
+  80: {
+    text: "尾声。\n故事讲到这里就该结束了。\n普鲁塔克放下芦苇笔，端起已经凉了的酒。窗外的月亮照着他书桌上零散的莎草纸——上面记满了你的名字、你的选择、你的胜利和失败。\n他想了一会儿，最终在最后一行写下了一句话。",
+    opts:["（等待结局）"],
+    delta:{}
+  }
+};
+
+// 通用回退（无特定剧本的回合）
+function getGenericNarrative(round){
+  const cal = getCalendar(round);
+  return {
+    text: `${cal.bg}。\n\n罗马的日子在继续。物价在涨也在跌，有人在暗处计算着别人的命运。你收到了几封信，见了几个人，做了几个不大不小的决定。\n每一个决定都像一颗石子投入池塘——涟漪在扩散，但你看不见它最终会触碰到哪一面池壁。`,
+    opts: ["处理当前最紧迫的事务", "拜访一位关键人物", "花时间巩固自己的根基"],
+    delta: {}
+  };
+}
+
+function handleLocalFallback(playerChoice){
+  const data = LOCAL_NARRATIVES[state.round] || getGenericNarrative(state.round);
+
+  // 应用基础delta
+  if(data.delta){
+    for(const [k,v] of Object.entries(data.delta)){
+      if(["caesar","pompey","legio","plebs","senatus"].includes(k)){
+        state.factions[k] = clamp(state.factions[k] + v, 0, 100);
+      }
+      if(["fatum","suspicio","dignitas"].includes(k)){
+        state.hidden[k] = clamp(state.hidden[k] + v, 0, 100);
+      }
+    }
+  }
+
+  renderNarrative(data.text);
+  renderOptions(data.opts);
+
+  state.interactionsThisRound++;
+
+  if(state.interactionsThisRound >= state.maxInteractions){
+    advanceRound();
+  }
+
+  // FAQ检测后更新UI
+  if(checkFatumDeath()){
+    handleDeath(null, "命运之轮终于停下了。你的故事，在这里结束。");
+    return;
+  }
+
+  updateAllUI();
+}
+/* ───────────────────────────────────────────
+   2-J. API设置面板事件绑定
+   ─────────────────────────────────────────── */
+function bindAPIPanel(){
+  const saveBtn = document.getElementById("apiSaveBtn");
+  const testBtn = document.getElementById("apiTestBtn");
+  const statusText = document.getElementById("apiStatusText");
+
+  if(saveBtn){
+    saveBtn.addEventListener("click", () => {
+      state.apiBase = (document.getElementById("apiBaseInput")?.value?.trim()) || "https://api.deepseek.com";
+      state.apiKey = document.getElementById("apiKeyInput")?.value?.trim() || "";
+      state.model = (document.getElementById("modelInput")?.value?.trim()) || "deepseek-chat";
+
+      if(state.apiKey){
+        state.apiEnabled = true;
+        if(statusText) statusText.textContent = "已启用：" + state.model + " @ " + state.apiBase.replace(/https?:\/\//, "");
+        try {
+          localStorage.setItem("umbra_api", JSON.stringify({
+            base: state.apiBase, key: state.apiKey, model: state.model
+          }));
+        } catch(e){}
+      } else {
+        state.apiEnabled = false;
+        if(statusText) statusText.textContent = "未填Key，使用本地叙事";
+      }
+    });
+  }
+
+  if(testBtn){
+    testBtn.addEventListener("click", async () => {
+      const base = (document.getElementById("apiBaseInput")?.value?.trim() || "https://api.deepseek.com").replace(/\/+$/, "");
+      const key = document.getElementById("apiKeyInput")?.value?.trim() || "";
+      const model = document.getElementById("modelInput")?.value?.trim() || "deepseek-chat";
+
+      if(!key){
+        if(statusText) statusText.textContent = "请填写API Key";
+        return;
+      }
+
+      if(statusText) statusText.textContent = "测试中…";
+
+      try {
+        const r = await fetch(base + "/v1/chat/completions", {
+          method: "POST",
+          headers: {"Content-Type": "application/json", "Authorization": "Bearer " + key},
+          body: JSON.stringify({model, messages:[{role:"user",content:"回复OK"}], max_tokens:10})
+        });
+        if(r.ok){
+          if(statusText) statusText.textContent = "✓ 连接成功！可以保存并启用。";
+        } else {
+          const e = await r.text();
+          if(statusText) statusText.textContent = "✗ HTTP " + r.status + "：" + e.substring(0, 80);
+        }
+      } catch(err){
+        if(statusText) statusText.textContent = "✗ 网络错误：" + err.message;
+      }
+    });
+  }
+}
+
+/* ───────────────────────────────────────────
+   2-K. 存档导出面板逻辑
+   ─────────────────────────────────────────── */
+function bindSavePanel(){
+  const exportBtn = document.getElementById("saveExportBtn");
+  const importBtn = document.getElementById("saveImportBtn");
+  const saveTextArea = document.getElementById("saveTextArea");
+
+  if(exportBtn){
+    exportBtn.addEventListener("click", () => {
+      const anchor = generateSaveAnchor();
+      if(saveTextArea) saveTextArea.value = anchor;
+    });
+  }
+
+  if(importBtn){
+    importBtn.addEventListener("click", () => {
+      const text = saveTextArea?.value?.trim();
+      if(!text || !text.includes("TABULAE SALVAE")){
+        alert("未检测到有效存档数据");
+        return;
+      }
+      if(loadSaveAnchor(text)){
+        document.getElementById("identityScreen") && (document.getElementById("identityScreen").style.display = "none");
+        document.getElementById("namingScreen") && (document.getElementById("namingScreen").style.display = "none");
+        document.getElementById("gameScreen") && (document.getElementById("gameScreen").style.display = "flex");
+        updateAllUI();
+        // 关闭存档面板
+        document.getElementById("saveOverlay")?.classList.remove("show");
+        if(state.apiEnabled){
+          callAI("【存档恢复】请从当前回合继续叙事");
+        } else {
+          const cal = getCalendar(state.round);
+          renderNarrative("存档已恢复。当前：" + cal.time + "\n" + cal.bg);
+          renderOptions(["继续行动","查看当前局势","等待"]);
+        }
+      } else {
+        alert("存档格式解析失败");
+      }
+    });
+  }
+}
+
+/* ───────────────────────────────────────────
+   2-L. 模态框通用绑定
+   ─────────────────────────────────────────── */
+function bindModals(){
+  // 关闭按钮
+  document.querySelectorAll(".modal-close").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.close;
+      if(target) document.getElementById(target)?.classList.remove("show");
+    });
+  });
+
+  // 点击遮罩关闭
+  document.querySelectorAll(".overlay").forEach(ov => {
+    ov.addEventListener("click", e => {
+      if(e.target === ov) ov.classList.remove("show");
+    });
+  });
+
+  // 顶栏按钮
+  const btnMap = {
+    btnStat: "statOverlay",
+    btnNPC:  "npcOverlay",
+    btnAch:  "achOverlay",
+    btnApi:  "apiOverlay",
+    btnSave: "saveOverlay"
+  };
+
+  for(const [btnId, overlayId] of Object.entries(btnMap)){
+    const btn = document.getElementById(btnId);
+    if(btn){
+      btn.addEventListener("click", () => {
+        const ov = document.getElementById(overlayId);
+        if(ov){
+          // 更新面板内容
+          if(overlayId === "statOverlay") updateStatusPanel();
+          if(overlayId === "npcOverlay") updateNPCPanel();
+          if(overlayId === "achOverlay") updateAchievementPanel();
+          ov.classList.add("show");
+        }
+      });
+    }
+  }
+
+  // 地图折叠
+  const btnMapToggle = document.getElementById("btnMap");
+  if(btnMapToggle){
+    btnMapToggle.addEventListener("click", () => {
+      const mapCol = document.getElementById("mapCol");
+      if(mapCol){
+        mapCol.classList.toggle("collapsed");
+        mapCol.classList.toggle("expanded");
+        btnMapToggle.classList.toggle("active-toggle");
+      }
+    });
+  }
+}
+
+/* ───────────────────────────────────────────
+   2-M. 成就面板更新
+   ─────────────────────────────────────────── */
+function updateAchievementPanel(){
+  const el = document.getElementById("achList");
+  if(!el) return;
+
+  let html = "";
+  for(const ach of ACHIEVEMENT_DATA){
+    const unlocked = state.achievements.includes(ach.id);
+    if(ach.hidden && !unlocked){
+      html += `<div class="ach-row ach-locked"><span class="ach-icon">❓</span><span class="ach-name">隐藏成就</span></div>`;
+    } else {
+      html += `
+        <div class="ach-row ${unlocked ? 'ach-unlocked' : 'ach-locked'}">
+          <span class="ach-icon">${unlocked ? '🏆' : '🔒'}</span>
+          <div class="ach-info">
+            <div class="ach-latin">${ach.latin}</div>
+            <div class="ach-name">${ach.name}</div>
+            ${unlocked ? `<div class="ach-quote">"${ach.quote}"</div>` : `<div class="ach-cond">${ach.condition}</div>`}
+          </div>
+        </div>
+      `;
+    }
+  }
+  el.innerHTML = html;
+}
+
+/* ───────────────────────────────────────────
+   2-N. 延迟初始化（等DOM就绪后绑定）
+   ─────────────────────────────────────────── */
+function initSegment2(){
+  bindAPIPanel();
+  bindSavePanel();
+  bindModals();
+
+  // 恢复API配置到输入框
+  if(state.apiKey){
+    const baseInput = document.getElementById("apiBaseInput");
+    const keyInput = document.getElementById("apiKeyInput");
+    const modelInput = document.getElementById("modelInput");
+    const statusText = document.getElementById("apiStatusText");
+    if(baseInput) baseInput.value = state.apiBase;
+    if(keyInput) keyInput.value = state.apiKey;
+    if(modelInput) modelInput.value = state.model;
+    if(statusText && state.apiEnabled) statusText.textContent = "已从本地恢复：" + state.model;
+  }
+}
+
+// 确保在DOM加载后执行——使用延迟以兼容第3段动态插入的DOM
+if(document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", initSegment2);
+} else {
+  // DOM已加载，但可能第3段的元素还没渲染
+  // 用requestAnimationFrame延迟一帧
+  requestAnimationFrame(initSegment2);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   第 2 段 结 束
+   下一段（第3段）将定义：
+   · 完整HTML结构（身份选择/命名/游戏主界面/所有模态框）
+   · 完整CSS（黑金主题 + 身份卡片 + 辩论UI + 死亡/结局画面 +
+     成就toast + 存档toast + NPC面板 + 成就面板 + 响应式）
+   · SVG地图（精细海岸线 + 城市标记）
+   ═══════════════════════════════════════════════════════════════ */
+
+// ... (buildSystemPrompt, callAI, applyAIResponse, 
+//      advanceRound, generateSaveAnchor, loadSaveAnchor,
+//      LOCAL_NARRATIVES, handleLocalFallback, 
+//      bindAPIPanel, bindModals, initSegment2, 等)
+
+</script>
+</body>
+</html>
