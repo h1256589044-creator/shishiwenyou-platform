@@ -1,5 +1,17 @@
 # 石室文游平台 — 开发遵循文档
 
+---
+
+## 工作方式（重要！）
+
+**遇到明确任务时：**直接执行，不要反复确认。
+
+**修改代码前：**先 Read 完整了解上下文，理解后再修改。
+
+**修改后：**自动运行测试验证改动。
+
+---
+
 ## 项目概述
 
 石室文游是一个 AI 图文互动游戏平台。玩家浏览并游玩单文件 HTML 文字游戏，游戏通过平台 API 代理调用 LLM。创作者通过工坊创建、编辑、发布游戏。管理员通过后台管理游戏、供应商、Bug、充值密钥。
@@ -9,7 +21,7 @@
 - **后端**: Node.js (ESM) + Express 5 + sql.js (纯 JS SQLite)
 - **前端**: 原生 HTML/CSS/JS，无构建步骤，无框架
 - **数据库**: SQLite，通过 sql.js 在内存中运行，手动 `save()` 写入 `data/platform.db`
-- **认证**: 管理员用 Basic Auth，创作者用 JWT，玩家用匿名钱包（UUID）
+- **认证**: 管理员用 Basic Auth，创作者用 JWT，玩家用匿名钱包（UUID）或邮箱注册（JWT+邀请码）
 
 ## 关键架构约束
 
@@ -63,6 +75,7 @@ D:\projects\shishiwenyou-platform\
 
 ### 路由体系
 
+| \ | 无/JWT Bearer | 用户注册登录 API |
 | 前缀 | 认证 | 用途 |
 |------|------|------|
 | `GET /` `/play/:slug` `/settings` | 无 | 玩家页面 |
@@ -82,6 +95,9 @@ D:\projects\shishiwenyou-platform\
 | api_logs | 调用日志 | wallet_id, provider_name, credits_used |
 | bugs | Bug报告 | game_slug, bug_type, description, status |
 | recharge_keys | 充值密钥 | key_code(UNIQUE), credits, used_by |
+| users | 注册用户 | email(UNIQUE), password_hash, wallet_id, invite_code_id, status |
+| invite_codes | 邀请码 | code(UNIQUE), max_uses, used_count, expires_at, enabled |
+| user_sessions | 用户会话 | user_id, session_token, device_label, ip_address, last_active |
 | creators | 创作者账号 | username(UNIQUE), password_hash |
 | creator_projects | 创作者项目 | creator_id, name, description, worldbook_data(JSON), rules_data(JSON), status |
 
@@ -102,10 +118,10 @@ D:\projects\shishiwenyou-platform\
 
 ## 已实现的功能
 
-1. **玩家系统**: 匿名钱包（自动创建/50积分）、积分充值（密钥兑换）、自接API密钥
+1. **玩家系统**: 匿名钱包（自动创建/50积分）、积分充值（密钥兑换）、自接API密钥、邮箱注册（邀请码制）、多设备登录（最多4台）、并发IP检测（自动停用）
 2. **游戏系统**: 7个游戏（灰鸦城、元老院之影、霍格沃茨、亵渎之窗、天命之人、霜中回响、星渊契约）、标签过滤、iframe加载+bridge.js注入
 3. **API代理**: 文本对话代理（/api/proxy）、生图代理（/api/proxy/image）、积分扣费/退款、速率限制
-4. **后台管理**: 仪表盘统计、游戏上传/上下架、供应商管理（按类型分组）、Bug中心、充值密钥生成
+4. **后台管理**: 仪表盘统计、游戏上传/上下架、供应商管理（按类型分组）、Bug中心、充值密钥生成、邀请码管理（生成/启停/删除）、用户管理（查看/停用/启用）
 5. **创作者工坊**: 注册/登录(JWT)、项目CRUD、世界书编辑器（本地+服务器同步）、数值养成体系编辑器、AI辅助生成世界书条目、预览试玩、导出HTML、直接发布到平台
 6. **前台**: 首页游戏目录+新手引导弹窗、昼夜主题切换、粒子动画
 7. **浮窗**: 游戏页API设置面板+Bug提交面板

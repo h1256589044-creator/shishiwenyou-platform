@@ -1,10 +1,123 @@
 /**
  * app.js — 前台公共逻辑
- * 钱包管理、主题切换、粒子动画
+ * 用户认证、钱包管理、主题切换、粒子动画
  */
+
+// ===== 用户认证 =====
+
+function getUserToken() {
+  return localStorage.getItem('shishi_user_token') || '';
+}
+
+function isLoggedIn() {
+  return !!localStorage.getItem('shishi_user_token');
+}
+
+function getCurrentUser() {
+  try {
+    const raw = localStorage.getItem('shishi_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+async function initUser() {
+  const token = getUserToken();
+  if (!token) return null;
+
+  try {
+    const res = await fetch('/api/auth/me', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!res.ok) {
+      localStorage.removeItem('shishi_user_token');
+      localStorage.removeItem('shishi_user');
+      return null;
+    }
+    const data = await res.json();
+    localStorage.setItem('shishi_user', JSON.stringify(data.user));
+    if (data.walletId) {
+      localStorage.setItem('shishi_wallet_id', data.walletId);
+    }
+    return data;
+  } catch (e) {
+    console.error('验证用户失败:', e);
+    return null;
+  }
+}
+
+async function userLogin(email, password) {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    localStorage.setItem('shishi_user_token', data.token);
+    localStorage.setItem('shishi_user', JSON.stringify(data.user));
+    if (data.walletId) localStorage.setItem('shishi_wallet_id', data.walletId);
+    if (data.walletSecret) localStorage.setItem('shishi_wallet_secret', data.walletSecret);
+  }
+  return data;
+}
+
+async function userRegister(email, password, inviteCode, displayName) {
+  const existingWalletId = localStorage.getItem('shishi_wallet_id') || '';
+  const res = await fetch('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, inviteCode, displayName, existingWalletId })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    localStorage.setItem('shishi_user_token', data.token);
+    localStorage.setItem('shishi_user', JSON.stringify(data.user));
+    if (data.walletId) localStorage.setItem('shishi_wallet_id', data.walletId);
+    if (data.walletSecret) localStorage.setItem('shishi_wallet_secret', data.walletSecret);
+  }
+  return data;
+}
+
+async function userLogout() {
+  const token = getUserToken();
+  if (token) {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+    } catch {}
+  }
+  localStorage.removeItem('shishi_user_token');
+  localStorage.removeItem('shishi_user');
+}
+
+// 更新顶栏用户状态
+function updateTopbarAuth() {
+  const container = document.getElementById('topbarAuth');
+  if (!container) return;
+  const user = getCurrentUser();
+  if (user) {
+    container.innerHTML = '<span style="font-size:13px;color:var(--txM);">' + (user.displayName || user.email) + '</span> <a href="/settings">设置</a>';
+  } else {
+    container.innerHTML = '<a href="/settings#auth">登录/注册</a>';
+  }
+}
 
 // ===== 钱包 =====
 async function initWallet() {
+  // 先检查是否有登录用户
+  if (isLoggedIn()) {
+    const userData = await initUser();
+    if (userData && userData.walletId) {
+      try {
+        const res = await fetch('/api/wallet/' + userData.walletId);
+        if (res.ok) return await res.json();
+      } catch {}
+    }
+  }
+
+  // 匿名钱包逻辑（不变）
   let walletId = localStorage.getItem('shishi_wallet_id');
   if (!walletId) {
     try {
@@ -12,6 +125,7 @@ async function initWallet() {
       const wallet = await res.json();
       walletId = wallet.id;
       localStorage.setItem('shishi_wallet_id', walletId);
+      if (wallet.secret) localStorage.setItem('shishi_wallet_secret', wallet.secret);
       return wallet;
     } catch (e) {
       console.error('创建钱包失败:', e);
@@ -19,7 +133,7 @@ async function initWallet() {
     }
   }
   try {
-    const res = await fetch(`/api/wallet/${walletId}`);
+    const res = await fetch('/api/wallet/' + walletId);
     if (!res.ok) {
       localStorage.removeItem('shishi_wallet_id');
       return initWallet();
@@ -120,4 +234,5 @@ function initParticles() {
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initParticles();
+  updateTopbarAuth();
 });

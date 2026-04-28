@@ -43,6 +43,8 @@
       <button class="admin-tab" data-panel="providers">API 管理</button>
       <button class="admin-tab" data-panel="bugs">Bug 中心</button>
       <button class="admin-tab" data-panel="keys">充值密钥</button>
+      <button class="admin-tab" data-panel="invites">邀请码</button>
+      <button class="admin-tab" data-panel="users">用户管理</button>
     </div>
 
     <div class="admin-content">
@@ -99,7 +101,7 @@
         </div>
         <h2 style="margin-bottom:16px;">已有供应商</h2>
         <table class="data-table">
-          <thead><tr><th>名称</th><th>类型</th><th>模型</th><th>积分/次</th><th>状态</th><th>密钥</th></tr></thead>
+          <thead><tr><th>名称</th><th>类型</th><th>模型</th><th>积分/次</th><th>状态</th><th>密钥</th><th>操作</th></tr></thead>
           <tbody id="providersTable"></tbody>
         </table>
       </div>
@@ -132,6 +134,34 @@
         <table class="data-table">
           <thead><tr><th>密钥</th><th>积分</th><th>使用者</th><th>使用时间</th><th>创建时间</th></tr></thead>
           <tbody id="keysTable"></tbody>
+        </table>
+      </div>
+
+      <!-- 邀请码管理 -->
+      <div class="admin-panel" id="panel-invites">
+        <div class="card" style="margin-bottom:24px;⁠">
+          <h2>生成邀请码</h2>
+          <div style="display:flex;⁠gap:12px;⁠align-items:flex-end;⁠flex-wrap:wrap;⁠">
+            <div class="form-group" style="margin-bottom:0;⁠"><label>数量</label><input class="form-input" id="invCount" type="number" value="5" style="width:100px;⁠"></div>
+            <div class="form-group" style="margin-bottom:0;⁠"><label>每码可用次数</label><input class="form-input" id="invMaxUses" type="number" value="1" style="width:120px;⁠"></div>
+            <div class="form-group" style="margin-bottom:0;⁠"><label>过期时间（可选）</label><input class="form-input" id="invExpires" type="datetime-local" style="width:200px;⁠"></div>
+            <button class="btn" id="genInvBtn">生成</button>
+          </div>
+          <div id="newInvites" style="margin-top:12px;⁠font-family:monospace;⁠font-size:13px;⁠"></div>
+        </div>
+        <h2 style="margin-bottom:16px;⁠">所有邀请码</h2>
+        <table class="data-table">
+          <thead><tr><th>邀请码</th><th>可用次数</th><th>已用</th><th>状态</th><th>过期时间</th><th>创建时间</th><th>操作</th></tr></thead>
+          <tbody id="invitesTable"></tbody>
+        </table>
+      </div>
+
+      <!-- 用户管理 -->
+      <div class="admin-panel" id="panel-users">
+        <h2 style="margin-bottom:16px;⁠">注册用户</h2>
+        <table class="data-table">
+          <thead><tr><th>ID</th><th>邮箱</th><th>昵称</th><th>钱包</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
+          <tbody id="usersTable"></tbody>
         </table>
       </div>
     </div>

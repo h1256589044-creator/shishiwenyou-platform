@@ -18,12 +18,78 @@
     <nav>
       <a href="/">游戏</a>
       <a href="/settings">设置</a>
+      <span id="topbarAuth"></span>
       <button class="theme-btn" id="themeToggle">☀</button>
     </nav>
   </header>
 
   <div class="settings-shell">
     <h1>设 置</h1>
+
+    <!-- 账号认证 -->
+    <div class="card" id="authSection">
+      <div id="authLoggedOut">
+        <h2>账号</h2>
+        <p style="font-size:14px;color:var(--txM);margin-bottom:16px;">
+          注册账号可绑定钱包、多设备同步。未注册也可以匿名使用。
+        </p>
+
+        <!-- 登录/注册切换 -->
+        <div style="display:flex;gap:8px;margin-bottom:16px;">
+          <button class="btn btn-sm" id="showLoginBtn" onclick="toggleAuthMode('login')">登录</button>
+          <button class="btn btn-sm btn-outline" id="showRegBtn" onclick="toggleAuthMode('register')">注册</button>
+        </div>
+
+        <!-- 登录表单 -->
+        <div id="loginForm">
+          <div class="form-group">
+            <label>邮箱</label>
+            <input class="form-input" id="loginEmail" type="email" placeholder="your@email.com">
+          </div>
+          <div class="form-group">
+            <label>密码</label>
+            <input class="form-input" id="loginPassword" type="password" placeholder="密码（至少6位）">
+          </div>
+          <button class="btn" id="loginBtn" style="width:100%;justify-content:center;">登录</button>
+        </div>
+
+        <!-- 注册表单 -->
+        <div id="registerForm" style="display:none;">
+          <div class="form-group">
+            <label>邮箱</label>
+            <input class="form-input" id="regEmail" type="email" placeholder="your@email.com">
+          </div>
+          <div class="form-group">
+            <label>密码</label>
+            <input class="form-input" id="regPassword" type="password" placeholder="密码（至少6位）">
+          </div>
+          <div class="form-group">
+            <label>昵称（可选）</label>
+            <input class="form-input" id="regDisplayName" placeholder="你的昵称">
+          </div>
+          <div class="form-group">
+            <label>邀请码</label>
+            <input class="form-input" id="regInviteCode" placeholder="INV-XXXXXXXXXXXX">
+          </div>
+          <button class="btn" id="regBtn" style="width:100%;justify-content:center;">注册</button>
+        </div>
+
+        <div id="authMsg" style="margin-top:8px;font-size:13px;display:none;"></div>
+      </div>
+
+      <div id="authLoggedIn" style="display:none;">
+        <h2>已登录</h2>
+        <div style="margin-bottom:12px;">
+          <div style="font-size:16px;font-weight:700;" id="userDisplayName">—</div>
+          <div style="font-size:13px;color:var(--txM);" id="userEmail">—</div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <h3 style="font-size:14px;margin-bottom:8px;">活跃设备</h3>
+          <div id="sessionsList" style="font-size:13px;color:var(--txM);">加载中...</div>
+        </div>
+        <button class="btn btn-sm btn-outline" id="logoutBtn" style="color:var(--dn);">退出登录</button>
+      </div>
+    </div>
 
     <!-- 钱包 -->
     <div class="card">
@@ -147,6 +213,12 @@
 
   <script src="/public/js/app.js"></script>
   <script>
+    // HTML 转义，防止 XSS
+    function esc(s) {
+      if (!s) return '';
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
     // 供应商预设
     const CHAT_PRESETS = {
       deepseek:   { url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
@@ -352,8 +424,8 @@
           <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd);">
             <div>
               <strong>${k.provider_type === 'chat' ? '文本' : k.provider_type === 'image' ? '生图' : k.provider_type}</strong>
-              ${k.base_url ? `<span style="font-size:12px;color:var(--txD);margin-left:8px;">${k.base_url}</span>` : ''}
-              ${k.model ? `<span style="font-size:12px;color:var(--txD);margin-left:8px;">${k.model}</span>` : ''}
+              ${k.base_url ? `<span style="font-size:12px;color:var(--txD);margin-left:8px;">${esc(k.base_url)}</span>` : ''}
+              ${k.model ? `<span style="font-size:12px;color:var(--txD);margin-left:8px;">${esc(k.model)}</span>` : ''}
             </div>
             <span style="font-size:12px;color:var(--ok);">已配置</span>
           </div>
@@ -374,7 +446,7 @@
         el.innerHTML = `<table style="width:100%;font-size:13px;border-collapse:collapse;">
           <tr style="border-bottom:1px solid var(--bd);"><th style="text-align:left;padding:6px;">名称</th><th>类型</th><th>模型</th><th>积分/次</th></tr>
           ${providers.map(p => `<tr style="border-bottom:1px solid var(--bd);">
-            <td style="padding:6px;">${p.name}</td>
+            <td style="padding:6px;">${esc(p.name)}</td>
             <td style="text-align:center;">${p.type === 'chat' ? '文本' : p.type === 'image' ? '生图' : p.type}</td>
             <td style="text-align:center;">${p.model}</td>
             <td style="text-align:center;">${p.cost_per_call}</td>
@@ -385,7 +457,94 @@
       }
     }
 
-    loadSettings();
+        // ===== 账号认证逻辑 =====
+    function toggleAuthMode(mode) {
+      document.getElementById('loginForm').style.display = mode === 'login' ? '' : 'none';
+      document.getElementById('registerForm').style.display = mode === 'register' ? '' : 'none';
+      document.getElementById('showLoginBtn').className = mode === 'login' ? 'btn btn-sm' : 'btn btn-sm btn-outline';
+      document.getElementById('showRegBtn').className = mode === 'register' ? 'btn btn-sm' : 'btn btn-sm btn-outline';
+    }
+
+    async function initAuth() {
+      if (isLoggedIn()) {
+        var data = await initUser();
+        if (data && data.user) {
+          document.getElementById('authLoggedOut').style.display = 'none';
+          document.getElementById('authLoggedIn').style.display = '';
+          document.getElementById('userDisplayName').textContent = data.user.displayName || data.user.email;
+          document.getElementById('userEmail').textContent = data.user.email;
+          loadSessions();
+        }
+      }
+      if (location.hash === '#auth') {
+        document.getElementById('authSection').scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    async function loadSessions() {
+      var token = getUserToken();
+      if (!token) return;
+      try {
+        var res = await fetch('/api/auth/sessions', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        var sessions = await res.json();
+        var el = document.getElementById('sessionsList');
+        if (!sessions.length) { el.innerHTML = '无活跃设备'; return; }
+        el.innerHTML = sessions.map(function(s) {
+          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd);">' +
+            '<div><div style="font-size:12px;">' + esc((s.deviceLabel||'').slice(0,60)) + '</div>' +
+            '<div style="font-size:11px;color:var(--txD);">IP: ' + (s.ipAddress||'—') + ' · ' + (s.lastActive||'—') + '</div></div>' +
+            '<button class="btn btn-sm btn-outline" style="font-size:11px;" onclick="kickSession(' + s.id + ')">踢出</button></div>';
+        }).join('');
+      } catch {
+        document.getElementById('sessionsList').innerHTML = '加载失败';
+      }
+    }
+
+    async function kickSession(id) {
+      var token = getUserToken();
+      try {
+        await fetch('/api/auth/sessions/' + id, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        loadSessions();
+      } catch { alert('操作失败'); }
+    }
+
+    document.getElementById('loginBtn').onclick = async function() {
+      var email = document.getElementById('loginEmail').value.trim();
+      var password = document.getElementById('loginPassword').value;
+      if (!email || !password) return showMsg('authMsg', '请填写邮箱和密码', false);
+      try {
+        var data = await userLogin(email, password);
+        if (data.ok) { location.reload(); }
+        else { showMsg('authMsg', data.error || '登录失败', false); }
+      } catch { showMsg('authMsg', '网络错误', false); }
+    };
+
+    document.getElementById('regBtn').onclick = async function() {
+      var email = document.getElementById('regEmail').value.trim();
+      var password = document.getElementById('regPassword').value;
+      var displayName = document.getElementById('regDisplayName').value.trim();
+      var inviteCode = document.getElementById('regInviteCode').value.trim();
+      if (!email || !password || !inviteCode) return showMsg('authMsg', '请填写邮箱、密码和邀请码', false);
+      try {
+        var data = await userRegister(email, password, inviteCode, displayName);
+        if (data.ok) { location.reload(); }
+        else { showMsg('authMsg', data.error || '注册失败', false); }
+      } catch { showMsg('authMsg', '网络错误', false); }
+    };
+
+    document.getElementById('logoutBtn').onclick = async function() {
+      await userLogout();
+      location.reload();
+    };
+
+    initAuth();
+
+loadSettings();
   </script>
 </body>
 </html>

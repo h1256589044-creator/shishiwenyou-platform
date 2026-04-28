@@ -119,10 +119,23 @@
       msg.textContent = text;
     }
 
-    // 如果已登录直接跳工坊
-    if (localStorage.getItem('shishi_creator_token')) {
-      window.location.href = '/workshop';
-    }
+    // 如果已登录，验证token后跳工坊
+    (async function() {
+      var token = localStorage.getItem('shishi_creator_token');
+      if (!token) return;
+      try {
+        var res = await fetch('/api/creator/projects', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (res.ok) {
+          window.location.href = '/workshop';
+        } else {
+          // token无效，清除
+          localStorage.removeItem('shishi_creator_token');
+          localStorage.removeItem('shishi_creator');
+        }
+      } catch {}
+    })();
   </script>
 </body>
 </html>

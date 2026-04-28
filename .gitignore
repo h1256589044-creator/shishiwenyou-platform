@@ -18,3 +18,9 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Claude Code 会话数据
+.claude/
+
+# 项目记忆（Claude 专用）
+memory/

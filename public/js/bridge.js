@@ -24,7 +24,12 @@
     'dashscope.aliyuncs.com',
     'aip.baidubce.com',
     'openrouter.ai',
-    'api.stability.ai'
+    'api.stability.ai',
+    // 中转站域名
+    'pay.kxaug.xyz',
+    'naapi.cc',
+    'api.keeps.cc',
+    'llm.pylindex.top'
   ];
 
   // 生图 API 路径段匹配
@@ -35,6 +40,21 @@
     '/generate',
     '/image/generations'
   ];
+
+  // 钱包凭证（通过 postMessage 从父页面接收）
+  let _walletId = '';
+  let _walletSecret = '';
+  let _providerId = '';
+
+  // 监听父页面传来的钱包凭证
+  window.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'shishi_wallet_init') {
+      _walletId = event.data.walletId || '';
+      _walletSecret = event.data.walletSecret || '';
+      _providerId = event.data.providerId || '';
+      console.log('[石室文游] 钱包凭证已接收');
+    }
+  });
 
   // 保存原始 fetch
   const originalFetch = window.fetch;
@@ -69,8 +89,9 @@
     }
 
     // 获取钱包 ID
-    const walletId = localStorage.getItem('shishi_wallet_id') || '';
-    const providerId = localStorage.getItem('shishi_selected_provider') || '';
+    const walletId = _walletId;
+    const walletSecret = _walletSecret;
+    const providerId = _providerId;
 
     // 获取原始请求体
     let originalBody = null;
@@ -94,8 +115,8 @@
     // 构建代理请求
     const proxyBody = {
       walletId,
+      walletSecret,
       providerId: providerId ? parseInt(providerId) : undefined,
-      originalUrl: url,
       originalBody,
       stream: isStream
     };

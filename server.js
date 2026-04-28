@@ -4,6 +4,7 @@
  */
 import 'dotenv/config';
 import express from 'express';
+import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import multer from 'multer';
@@ -17,14 +18,24 @@ import {
   initDB, save,
   createWallet, getWallet, deductCredits, addCredits,
   listGames, getGame, addGame, updateGame, deleteGame,
-  listProviders, getProvider, addProvider,
+  listProviders, getProvider, addProvider, updateProvider, deleteProvider,
   submitBug, listBugs, updateBugStatus,
   logApiCall,
   generateRechargeKeys, redeemKey, listRechargeKeys,
   getCreatorByUsername, createCreator, listCreatorProjects, createProject,
   getProject, updateProject, deleteProject, publishProjectAsGame,
   getStats,
-  getWalletApiKeys, setWalletApiKey, getWalletApiKey, removeWalletApiKey
+  getWalletApiKeys, setWalletApiKey, getWalletApiKey, removeWalletApiKey,
+  verifyWallet,
+  // 用户注册系统
+  createUser, getUserByEmail, getUserById, updateUserStatus, updateUserLastLogin,
+  bindWalletToUser, getWalletByUserId,
+  generateInviteCodes, getInviteCode, getInviteCodeById, incrementInviteCodeUsage,
+  listInviteCodes, updateInviteCode, deleteInviteCode,
+  createUserSession, getUserSessionByToken, listUserSessions,
+  updateSessionActivity, deleteUserSession, deleteUserSessionByToken,
+  cleanExpiredSessions, countRecentIPs, countActiveSessions,
+  getUserCount, getInviteCodeCount, listUsers
 } from './db.js';
 import { buildGameHtml } from './build-game.js';
 
@@ -42,11 +53,21 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+// 安全响应头
+app.use(helmet({ contentSecurityPolicy: false }));
+
 // 速率限制：API 代理
 const proxyLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 30,
   message: { error: '请求过于频繁，请稍后再试' }
+});
+
+// 速率限制：钱包创建（每 IP 每小时最多 5 次）
+const walletCreateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: { error: "钱包创建过于频繁，请稍后再试" }
 });
 
 // ===== 静态文件 =====
@@ -74,10 +95,10 @@ app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public/pages/index
 app.get('/play/:slug', (req, res) => res.sendFile(path.join(__dirname, 'public/pages/play.html')));
 app.get('/settings', (req, res) => res.sendFile(path.join(__dirname, 'public/pages/settings.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public/pages/admin.html')));
-app.get('/workshop', (req, res) => res.sendFile(path.join(__dirname, 'public/pages/workshop.html')));
+app.get('/workshop', creatorPageAuth, (req, res) => res.sendFile(path.join(__dirname, 'public/pages/workshop.html')));
 app.get('/creator-login', (req, res) => res.sendFile(path.join(__dirname, 'public/pages/creator-login.html')));
 
-// 游戏 HTML 自动注入 bridge.js
+// 游戏 HTML 自动注入 bridge.js + 平台适配补丁
 app.get('/game-content/:slug/:file', (req, res) => {
   const slug = req.params.slug;
   const rest = req.params.file || 'index.html';
@@ -87,10 +108,128 @@ app.get('/game-content/:slug/:file', (req, res) => {
 
   if (rest.endsWith('.html') || rest.endsWith('.htm')) {
     let html = fs.readFileSync(filePath, 'utf-8');
+
+    // 1. 注入 bridge.js SDK
     const bridgeScript = `<script src="/public/js/bridge.js"></script>`;
     if (!html.includes('bridge.js')) {
       html = html.replace(/<head>/i, `<head>\n${bridgeScript}`);
     }
+
+    // 2. 注入平台适配补丁 — 自动填充 API 配置
+    //
+    // 核心原理：
+    // - bridge.js 已注入，会拦截对已知 LLM 域名（如 api.deepseek.com）的 fetch
+    // - 但游戏有空值检查：如果 API 配置为空就不发 fetch
+    // - 解决：在游戏脚本加载前，预填 localStorage + input 字段
+    //   使用已知 LLM 域名 → 游戏正常发 fetch → bridge.js 拦截 → 平台代理
+    // - 只在用户没有自行配置时才填充（不覆盖已有配置）
+    //
+    // 每个游戏的 localStorage key 和 input ID 不同，需逐个适配：
+    //   ashcrow:    ac_api     → {base, key, model}    → #aBase #aKey #aModel
+    //   blasphemy:  wb_a       → {url, key, model}     → #iUrl #iKey #iMod
+    //   fated:      ft_a       → {url, key, mod, str}  → #au #ak #am
+    //   hogwarts:   api_key etc → 独立 key              → #apiKey #modelName #apiProvider
+    //   frost-echo: eif_api_config → {apiKey,apiBase,model} → #api-key-input #api-base-input #model-input
+    //   rome:       umbra_api  → {base, key, model}    → #apiBaseInput #apiKeyInput #modelInput
+    //   star-abyss: starAbyssGame.v1 → state.config     → #apiBase #apiKey #apiModel
+    const PROXY_BASE = process.env.PLATFORM_LLM_BASE_URL || 'https://api.deepseek.com/v1';
+    const PROXY_KEY = 'platform-proxy';  // 占位符，实际密钥在服务端代理时替换
+    const PROXY_MODEL = process.env.PLATFORM_LLM_MODEL || 'deepseek-chat';
+
+    const platformPatch = `
+<script>
+(function(){
+  // === 检测是否由 bridge.js 加载（= 平台环境） ===
+  var inPlatform = window.__SHISHI_BRIDGE_LOADED__;
+  window.__SHISHI_PLATFORM__ = !!inPlatform;
+  if(!inPlatform) return; // 非平台环境不干预
+
+  console.log('[石室文游] 平台代理模式激活');
+
+  // --- 默认配置（使用已知 LLM 域名，bridge.js 会自动拦截） ---
+  var B = '${PROXY_BASE}';
+  var K = '${PROXY_KEY}';
+  var M = '${PROXY_MODEL}';
+
+  // --- 辅助：仅在 key 不存在时写入 localStorage ---
+  function setIfEmpty(key, val) {
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(key, typeof val === 'string' ? val : JSON.stringify(val));
+      console.log('[石室文游] 自动填充 localStorage:', key);
+    }
+  }
+
+  // --- 辅助：DOM 加载后填充 input（仅当值为空时） ---
+  function fillInput(id, val) {
+    var el = document.getElementById(id);
+    if (el && !el.value.trim()) { el.value = val; }
+  }
+
+  // ======= 各游戏 localStorage 预填 =======
+
+  // ashcrow: ac_api
+  setIfEmpty('ac_api', {base:B, key:K, model:M, temp:0.85, max:8192});
+
+  // blasphemy: wb_a
+  setIfEmpty('wb_a', {url:B, key:K, model:M, stream:true});
+
+  // fated: ft_a
+  setIfEmpty('ft_a', {url:B, key:K, mod:M, str:true});
+
+  // hogwarts: 独立 key
+  setIfEmpty('api_provider', 'deepseek');
+  setIfEmpty('api_key', K);
+  setIfEmpty('api_model', M);
+
+  // frost-echo: eif_api_config
+  setIfEmpty('eif_api_config', {apiKey:K, apiBase:B, model:M});
+
+  // rome: umbra_api
+  setIfEmpty('umbra_api', {base:B, key:K, model:M});
+
+  // star-abyss: 嵌套在 state 对象中，单独处理
+  try {
+    var saKey = 'starAbyssGame.v1';
+    var saRaw = localStorage.getItem(saKey);
+    if (saRaw) {
+      var sa = JSON.parse(saRaw);
+      if (sa.config && sa.config.text && !sa.config.text.key) {
+        sa.config.text.base = B;
+        sa.config.text.key = K;
+        sa.config.text.model = M;
+        localStorage.setItem(saKey, JSON.stringify(sa));
+        console.log('[石室文游] 自动填充 star-abyss 配置');
+      }
+    }
+  } catch(e) {}
+
+  // ======= DOM 加载后填充 input 字段 =======
+  document.addEventListener('DOMContentLoaded', function() {
+    // ashcrow
+    fillInput('aBase', B); fillInput('aKey', K); fillInput('aModel', M);
+    // blasphemy
+    fillInput('iUrl', B); fillInput('iKey', K); fillInput('iMod', M);
+    // fated
+    fillInput('au', B); fillInput('ak', K); fillInput('am', M);
+    // hogwarts
+    fillInput('apiKey', K); fillInput('modelName', M);
+    // frost-echo
+    fillInput('api-base-input', B); fillInput('api-key-input', K); fillInput('model-input', M);
+    // rome
+    fillInput('apiBaseInput', B); fillInput('apiKeyInput', K); fillInput('modelInput', M);
+    // star-abyss
+    fillInput('apiBase', B); fillInput('apiKey', K); fillInput('apiModel', M);
+
+    console.log('[石室文游] ✓ API 配置已自动填充');
+    console.log('[石室文游] ✓ 所有 LLM 请求将被 bridge.js 拦截并代理');
+    console.log('[石室文游] ✓ 如需使用自己的 API Key，请在游戏内 API 设置中修改');
+  });
+})();
+</script>`;
+
+    // 在</head>之前注入补丁（bridge.js 已在 <head> 开头注入，此时 __SHISHI_BRIDGE_LOADED__ 已为 true）
+    html = html.replace('</head>', platformPatch + '</head>');
+
     res.type('html').send(html);
   } else {
     res.sendFile(filePath);
@@ -98,7 +237,7 @@ app.get('/game-content/:slug/:file', (req, res) => {
 });
 
 // ===== 钱包 API =====
-app.post('/api/wallet/create', (req, res) => {
+app.post('/api/wallet/create', walletCreateLimiter, (req, res) => {
   const wallet = createWallet();
   res.json(wallet);
 });
@@ -130,7 +269,9 @@ app.get('/api/games/:slug', (req, res) => {
 
 // ===== API 代理（核心） =====
 app.post('/api/proxy', proxyLimiter, async (req, res) => {
-  const { walletId, providerId, messages, originalUrl, originalBody, stream } = req.body;
+  const { walletId, walletSecret, providerId, messages, originalBody, stream } = req.body;
+  if (!walletId || !walletSecret) return res.status(401).json({ error: '需要钱包认证' });
+  if (!verifyWallet(walletId, walletSecret)) return res.status(403).json({ error: '钱包认证失败' });
 
   let provider = null;
   if (providerId) {
@@ -157,7 +298,7 @@ app.post('/api/proxy', proxyLimiter, async (req, res) => {
   }
 
   if (!useOwnKey) {
-    apiKey = process.env.PLATFORM_LLM_API_KEY || provider.api_key_encrypted;
+    apiKey = provider.api_key_encrypted || process.env.PLATFORM_LLM_API_KEY;
     if (!apiKey) return res.status(500).json({ error: '平台 API 密钥未配置' });
 
     if (walletId) {
@@ -174,10 +315,7 @@ app.post('/api/proxy', proxyLimiter, async (req, res) => {
     proxyBody = JSON.stringify({ model, messages, stream: stream || false });
   }
 
-  let targetUrl = originalUrl || `${baseUrl}/chat/completions`;
-  if (!targetUrl.startsWith('http')) {
-    targetUrl = `${baseUrl}${targetUrl.startsWith('/') ? '' : '/'}${targetUrl}`;
-  }
+  const targetUrl = baseUrl.endsWith("/chat/completions") ? baseUrl : `${baseUrl}/chat/completions`;
 
   try {
     const resp = await fetch(targetUrl, {
@@ -214,7 +352,9 @@ app.post('/api/proxy', proxyLimiter, async (req, res) => {
 
 // ===== 生图 API 代理 =====
 app.post('/api/proxy/image', proxyLimiter, async (req, res) => {
-  const { walletId, providerId, prompt, negativePrompt, width, height, model, originalUrl, originalBody } = req.body;
+  const { walletId, walletSecret, providerId, prompt, negativePrompt, width, height, model, originalBody } = req.body;
+  if (!walletId || !walletSecret) return res.status(401).json({ error: '需要钱包认证' });
+  if (!verifyWallet(walletId, walletSecret)) return res.status(403).json({ error: '钱包认证失败' });
 
   // 1. 获取 image 类型 provider
   let provider = null;
@@ -245,7 +385,7 @@ app.post('/api/proxy/image', proxyLimiter, async (req, res) => {
 
   // 3. 用平台 key 则扣分
   if (!useOwnKey) {
-    apiKey = process.env.PLATFORM_IMAGE_API_KEY || provider.api_key_encrypted;
+    apiKey = provider.api_key_encrypted || process.env.PLATFORM_IMAGE_API_KEY;
     if (!apiKey) return res.status(500).json({ error: '平台生图 API 密钥未配置' });
 
     if (walletId) {
@@ -267,10 +407,7 @@ app.post('/api/proxy/image', proxyLimiter, async (req, res) => {
     proxyBody = JSON.stringify(body);
   }
 
-  let targetUrl = originalUrl || `${baseUrl}/images/generations`;
-  if (!targetUrl.startsWith('http')) {
-    targetUrl = `${baseUrl}${targetUrl.startsWith('/') ? '' : '/'}${targetUrl}`;
-  }
+  const targetUrl = baseUrl.endsWith("/images/generations") ? baseUrl : `${baseUrl}/images/generations`;
 
   // 5. 转发请求
   try {
@@ -334,10 +471,21 @@ app.delete('/api/wallet/:walletId/api-keys/:type', (req, res) => {
   res.json({ ok: true });
 });
 
+// ===== 钱包认证中间件 =====
+function walletAuth(req, res, next) {
+  const walletId = req.body?.walletId || req.params?.walletId || req.query?.walletId;
+  const walletSecret = req.body?.walletSecret || req.headers['x-wallet-secret'] || req.query?.walletSecret;
+  if (!walletId) return res.status(401).json({ error: '缺少钱包 ID' });
+  if (!walletSecret) return res.status(401).json({ error: '缺少钱包凭证' });
+  if (!verifyWallet(walletId, walletSecret)) return res.status(403).json({ error: '钱包认证失败' });
+  req.walletId = walletId;
+  next();
+}
+
 // ===== Admin 认证中间件 =====
 function adminAuth(req, res, next) {
   const authHeader = req.headers.authorization;
-  if (!authHeader) return res.status(401).json({ error: '需要管理员认证' });
+  if (!authHeader) { res.setHeader("WWW-Authenticate", "Basic realm=\"shishiwenyou\""); return res.status(401).json({ error: "需要管理员认证" }); }
   const [user, pass] = Buffer.from(authHeader.split(' ')[1] || '', 'base64').toString().split(':');
   if (user === ADMIN_USER && pass === ADMIN_PASS) return next();
   res.status(403).json({ error: '认证失败' });
@@ -412,12 +560,279 @@ app.post('/api/admin/providers', adminAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+app.put('/api/admin/providers/:id', adminAuth, (req, res) => {
+  const fields = {};
+  if (req.body.name !== undefined) fields.name = req.body.name;
+  if (req.body.type !== undefined) fields.type = req.body.type;
+  if (req.body.baseUrl !== undefined) fields.base_url = req.body.baseUrl;
+  if (req.body.model !== undefined) fields.model = req.body.model;
+  if (req.body.apiKey !== undefined) fields.api_key_encrypted = req.body.apiKey;
+  if (req.body.costPerCall !== undefined) fields.cost_per_call = req.body.costPerCall;
+  if (req.body.enabled !== undefined) fields.enabled = req.body.enabled;
+  updateProvider(+req.params.id, fields);
+  res.json({ ok: true });
+});
+
+app.delete('/api/admin/providers/:id', adminAuth, (req, res) => {
+  deleteProvider(+req.params.id);
+  res.json({ ok: true });
+});
+
 app.get('/api/admin/recharge-keys', adminAuth, (req, res) => res.json(listRechargeKeys()));
 
 app.post('/api/admin/recharge-keys/generate', adminAuth, (req, res) => {
   const { count, credits } = req.body;
   const keys = generateRechargeKeys(count || 5, credits || 100);
   res.json(keys);
+});
+
+// ===== 管理员 - 邀请码 =====
+app.get('/api/admin/invite-codes', adminAuth, (req, res) => {
+  res.json(listInviteCodes());
+});
+
+app.post('/api/admin/invite-codes/generate', adminAuth, (req, res) => {
+  const { count, maxUses, expiresAt } = req.body;
+  const codes = generateInviteCodes(count || 5, maxUses || 1, expiresAt || null);
+  res.json(codes);
+});
+
+app.put('/api/admin/invite-codes/:id', adminAuth, (req, res) => {
+  const fields = {};
+  if (req.body.maxUses !== undefined) fields.max_uses = req.body.maxUses;
+  if (req.body.expiresAt !== undefined) fields.expires_at = req.body.expiresAt;
+  if (req.body.enabled !== undefined) fields.enabled = req.body.enabled;
+  updateInviteCode(+req.params.id, fields);
+  res.json({ ok: true });
+});
+
+app.delete('/api/admin/invite-codes/:id', adminAuth, (req, res) => {
+  deleteInviteCode(+req.params.id);
+  res.json({ ok: true });
+});
+
+// ===== 管理员 - 用户管理 =====
+app.get('/api/admin/users', adminAuth, (req, res) => {
+  res.json(listUsers());
+});
+
+app.put('/api/admin/users/:id/status', adminAuth, (req, res) => {
+  const { status } = req.body;
+  if (!['active', 'suspended'].includes(status)) return res.status(400).json({ error: '无效状态' });
+  updateUserStatus(+req.params.id, status);
+  res.json({ ok: true });
+});
+
+// ===== 用户认证 API =====
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { error: '操作过于频繁，请稍后再试' }
+});
+
+app.post('/api/auth/register', authLimiter, async (req, res) => {
+  const { email, password, inviteCode, displayName, existingWalletId } = req.body;
+
+  // 校验邮箱格式
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: '邮箱格式不正确' });
+  }
+  // 校验密码长度
+  if (!password || password.length < 6) {
+    return res.status(400).json({ error: '密码至少 6 位' });
+  }
+  // 校验邀请码
+  if (!inviteCode) {
+    return res.status(400).json({ error: '需要邀请码' });
+  }
+  const invite = getInviteCode(inviteCode);
+  if (!invite) return res.status(400).json({ error: '邀请码不存在' });
+  if (!invite.enabled) return res.status(400).json({ error: '邀请码已停用' });
+  if (invite.used_count >= invite.max_uses) return res.status(400).json({ error: '邀请码已用完' });
+  if (invite.expires_at && new Date(invite.expires_at) < new Date()) {
+    return res.status(400).json({ error: '邀请码已过期' });
+  }
+
+  // 检查邮箱是否已注册
+  if (getUserByEmail(email)) {
+    return res.status(400).json({ error: '该邮箱已注册' });
+  }
+
+  // 哈希密码
+  const hash = await bcrypt.hash(password, 10);
+
+  // 绑定或创建钱包
+  let walletId, walletSecret;
+  if (existingWalletId) {
+    const w = getWallet(existingWalletId);
+    if (w) {
+      walletId = w.id;
+      walletSecret = null; // 已有钱包不返回 secret
+    } else {
+      const w2 = createWallet();
+      walletId = w2.id;
+      walletSecret = w2.secret;
+    }
+  } else {
+    const w = createWallet();
+    walletId = w.id;
+    walletSecret = w.secret;
+  }
+
+  // 创建用户
+  const user = createUser(email, hash, displayName || email.split('@')[0], walletId, invite.id);
+  if (!user) return res.status(500).json({ error: '注册失败' });
+
+  // 绑定钱包
+  bindWalletToUser(walletId, user.id);
+
+  // 邀请码用量 +1
+  incrementInviteCodeUsage(invite.id);
+
+  // 创建会话
+  const sessionToken = crypto.randomBytes(32).toString('hex');
+  const ip = req.ip || req.socket?.remoteAddress || '';
+  const deviceLabel = req.headers['user-agent'] || '';
+  createUserSession(user.id, sessionToken, deviceLabel, ip);
+
+  // 签发 JWT
+  const token = jwt.sign({ userId: user.id, email, sessionToken }, JWT_SECRET, { expiresIn: '30d' });
+
+  res.json({
+    ok: true,
+    token,
+    user: { id: user.id, email, displayName: user.display_name, status: user.status },
+    walletId,
+    walletSecret
+  });
+});
+
+app.post('/api/auth/login', authLimiter, async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ error: '请填写邮箱和密码' });
+
+  const user = getUserByEmail(email);
+  if (!user) return res.status(401).json({ error: '邮箱或密码错误' });
+
+  const valid = await bcrypt.compare(password, user.password_hash);
+  if (!valid) return res.status(401).json({ error: '邮箱或密码错误' });
+
+  if (user.status === 'suspended') {
+    return res.status(403).json({ error: '账号已被停用，请联系管理员' });
+  }
+
+  // 清理过期会话
+  cleanExpiredSessions(user.id);
+
+  // 检查设备数量
+  const activeSessions = countActiveSessions(user.id);
+  if (activeSessions >= 4) {
+    return res.status(403).json({ error: '已达到最大设备数（4个），请先在其他设备登出' });
+  }
+
+  // 更新最后登录时间
+  updateUserLastLogin(user.id);
+
+  // 创建会话
+  const sessionToken = crypto.randomBytes(32).toString('hex');
+  const ip = req.ip || req.socket?.remoteAddress || '';
+  const deviceLabel = req.headers['user-agent'] || '';
+  createUserSession(user.id, sessionToken, deviceLabel, ip);
+
+  // 获取关联钱包
+  const wallet = getWalletByUserId(user.id);
+
+  // 签发 JWT
+  const token = jwt.sign({ userId: user.id, email, sessionToken }, JWT_SECRET, { expiresIn: '30d' });
+
+  res.json({
+    ok: true,
+    token,
+    user: { id: user.id, email, displayName: user.display_name, status: user.status },
+    walletId: wallet?.id || user.wallet_id,
+    walletSecret: wallet?.secret || null
+  });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) return res.json({ ok: true });
+  try {
+    const token = authHeader.replace('Bearer ', '');
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded.sessionToken) {
+      deleteUserSessionByToken(decoded.sessionToken);
+    }
+  } catch {}
+  res.json({ ok: true });
+});
+
+// 用户认证中间件
+function userAuth(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) return res.status(401).json({ error: '需要登录' });
+  try {
+    const token = authHeader.replace('Bearer ', '');
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const user = getUserById(decoded.userId);
+    if (!user) return res.status(401).json({ error: '用户不存在' });
+    if (user.status === 'suspended') return res.status(403).json({ error: '账号已被停用' });
+
+    // 更新会话活跃时间
+    if (decoded.sessionToken) {
+      const session = getUserSessionByToken(decoded.sessionToken);
+      if (session) {
+        const ip = req.ip || req.socket?.remoteAddress || '';
+        updateSessionActivity(session.id, ip);
+
+        // 并发检测：5分钟内超过4个不同IP → 自动停用
+        const recentIPs = countRecentIPs(user.id, 5);
+        if (recentIPs > 4) {
+          updateUserStatus(user.id, 'suspended');
+          return res.status(403).json({ error: '检测到异常登录，账号已被自动停用' });
+        }
+      }
+    }
+
+    req.user = user;
+    next();
+  } catch {
+    res.status(401).json({ error: '登录已过期' });
+  }
+}
+
+app.get('/api/auth/me', userAuth, (req, res) => {
+  const wallet = getWalletByUserId(req.user.id);
+  res.json({
+    user: {
+      id: req.user.id,
+      email: req.user.email,
+      displayName: req.user.display_name,
+      status: req.user.status,
+      createdAt: req.user.created_at
+    },
+    walletId: wallet?.id || req.user.wallet_id,
+    credits: wallet?.credits || 0
+  });
+});
+
+app.get('/api/auth/sessions', userAuth, (req, res) => {
+  const sessions = listUserSessions(req.user.id);
+  res.json(sessions.map(s => ({
+    id: s.id,
+    deviceLabel: s.device_label,
+    ipAddress: s.ip_address,
+    lastActive: s.last_active,
+    createdAt: s.created_at
+  })));
+});
+
+app.delete('/api/auth/sessions/:id', userAuth, (req, res) => {
+  const sessions = listUserSessions(req.user.id);
+  const target = sessions.find(s => s.id === +req.params.id);
+  if (!target) return res.status(404).json({ error: '会话不存在' });
+  deleteUserSession(+req.params.id);
+  res.json({ ok: true });
 });
 
 // ===== 创作者认证 =====
@@ -429,6 +844,7 @@ app.post('/api/creator/register', async (req, res) => {
   createCreator(username, hash, displayName);
   const creator = getCreatorByUsername(username);
   const token = jwt.sign({ creatorId: creator.id, username }, JWT_SECRET, { expiresIn: '7d' });
+  res.cookie("shishi_creator_token", token, { httpOnly: true, maxAge: 7 * 24 * 60 * 60 * 1000, sameSite: "strict" });
   res.json({ ok: true, token, creator: { id: creator.id, username, displayName: creator.display_name } });
 });
 
@@ -439,8 +855,22 @@ app.post('/api/creator/login', async (req, res) => {
   const valid = await bcrypt.compare(password, creator.password_hash);
   if (!valid) return res.status(401).json({ error: '用户名或密码错误' });
   const token = jwt.sign({ creatorId: creator.id, username }, JWT_SECRET, { expiresIn: '7d' });
+  res.cookie("shishi_creator_token", token, { httpOnly: true, maxAge: 7 * 24 * 60 * 60 * 1000, sameSite: "strict" });
   res.json({ ok: true, token, creator: { id: creator.id, username, displayName: creator.display_name } });
 });
+
+// 创作者页面认证中间件（检查 cookie）
+function creatorPageAuth(req, res, next) {
+  const token = req.cookies?.shishi_creator_token;
+  if (!token) return res.redirect("/creator-login");
+  try {
+    jwt.verify(token, JWT_SECRET);
+    next();
+  } catch {
+    res.clearCookie("shishi_creator_token");
+    res.redirect("/creator-login");
+  }
+}
 
 function creatorAuth(req, res, next) {
   const token = req.headers.authorization?.replace('Bearer ', '');
@@ -466,7 +896,6 @@ app.post('/api/creator/projects', creatorAuth, (req, res) => {
   const newest = projects[0];
   res.json({ ok: true, projectId: newest?.id });
 });
-
 
 // 获取单个项目
 app.get('/api/creator/projects/:id', creatorAuth, (req, res) => {
@@ -517,7 +946,21 @@ app.post('/api/creator/projects/:id/publish', creatorAuth, (req, res) => {
 app.get('/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 // ===== 启动 =====
+// ===== 环境变量检查 =====
+function checkEnv() {
+  const warnings = [];
+  if (!process.env.JWT_SECRET) warnings.push("JWT_SECRET not set, using default (insecure)");
+  if (!process.env.ADMIN_USERNAME) warnings.push("ADMIN_USERNAME not set, using default");
+  if (!process.env.ADMIN_PASSWORD) warnings.push("ADMIN_PASSWORD not set, using default");
+  if (warnings.length > 0) {
+    console.warn("\n  Security warnings:");
+    warnings.forEach(w => console.warn("    - " + w));
+    console.warn("    Please configure these in .env file\n");
+  }
+}
+
 async function main() {
+  checkEnv();
   await initDB();
   app.listen(PORT, () => {
     console.log(`\n  石室文游平台已启动`);

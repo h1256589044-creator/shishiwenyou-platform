@@ -17,7 +17,7 @@
     </div>
 
     <!-- 游戏 iframe -->
-    <iframe id="gameFrame" class="play-iframe" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+    <iframe id="gameFrame" class="play-iframe" sandbox="allow-scripts allow-popups allow-forms"></iframe>
   </div>
 
   <!-- 浮窗系统 -->
@@ -90,7 +90,20 @@
         document.getElementById('bugGame').value = game.title;
 
         // 加载游戏到 iframe（通过注入 bridge.js 的路径）
-        document.getElementById('gameFrame').src = `/game-content/${slug}/index.html`;
+        const frame = document.getElementById('gameFrame');
+        frame.src = `/game-content/${slug}/index.html`;
+        // iframe 加载后发送钱包凭证
+        frame.onload = () => {
+          const wId = localStorage.getItem('shishi_wallet_id') || '';
+          const wSecret = localStorage.getItem('shishi_wallet_secret') || '';
+          const pId = localStorage.getItem('shishi_selected_provider') || '';
+          frame.contentWindow.postMessage({
+            type: 'shishi_wallet_init',
+            walletId: wId,
+            walletSecret: wSecret,
+            providerId: pId
+          }, '*');
+        };
       } catch (e) {
         document.getElementById('gameTitle').textContent = '加载失败';
       }

@@ -46,7 +46,8 @@ export async function initDB() {
       id TEXT PRIMARY KEY,
       credits INTEGER DEFAULT 50,
       created_at TEXT DEFAULT (datetime('now')),
-      last_seen TEXT DEFAULT (datetime('now'))
+      last_seen TEXT DEFAULT (datetime('now')),
+      secret TEXT DEFAULT ''
     )
   `);
 
@@ -155,6 +156,49 @@ export async function initDB() {
   try { db.run(`ALTER TABLE creator_projects ADD COLUMN worldbook_data TEXT DEFAULT '[]'`); } catch {}
   try { db.run(`ALTER TABLE creator_projects ADD COLUMN rules_data TEXT DEFAULT '{}'`); } catch {}
 
+  // ===== 用户注册系统新增表 =====
+  db.run(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      display_name TEXT DEFAULT '',
+      wallet_id TEXT DEFAULT '',
+      invite_code_id INTEGER DEFAULT NULL,
+      status TEXT DEFAULT 'active',
+      created_at TEXT DEFAULT (datetime('now')),
+      last_login TEXT DEFAULT (datetime('now'))
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS invite_codes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT UNIQUE NOT NULL,
+      max_uses INTEGER DEFAULT 1,
+      used_count INTEGER DEFAULT 0,
+      created_by TEXT DEFAULT 'admin',
+      expires_at TEXT DEFAULT NULL,
+      enabled INTEGER DEFAULT 1,
+      created_at TEXT DEFAULT (datetime('now'))
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS user_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      session_token TEXT UNIQUE NOT NULL,
+      device_label TEXT DEFAULT '',
+      ip_address TEXT DEFAULT '',
+      last_active TEXT DEFAULT (datetime('now')),
+      created_at TEXT DEFAULT (datetime('now'))
+    )
+  `);
+
+  // wallets 表加 user_id 列（兼容已有数据库）
+  try { db.run(`ALTER TABLE wallets ADD COLUMN user_id INTEGER DEFAULT NULL`); } catch {}
+
   // Seed 游戏数据
   seedGames();
   // Seed 默认 API providers
@@ -178,10 +222,28 @@ function seedGames() {
 
 /** Seed 默认 API 供应商 */
 function seedProviders() {
+  // [名称, 类型, Base URL, 模型名, API Key(空=用.env里的), 积分/次]
+  // 积分定价参考: DeepSeek≈0.01元/次=1积分, Claude≈0.2-0.4元/次=5-8积分
   const rows = [
+    // --- DeepSeek 官方 ---
     ["DeepSeek V3", "chat", "https://api.deepseek.com/v1", "deepseek-chat", "", 1],
+    ["DeepSeek V4 Flash", "chat", "https://api.deepseek.com/v1", "deepseek-v4-flash", "", 1],
+    ["DeepSeek V4 Pro", "chat", "https://api.deepseek.com/v1", "deepseek-v4-pro", "", 2],
     ["DeepSeek R1", "chat", "https://api.deepseek.com/v1", "deepseek-reasoner", "", 3],
-    ["GPT Image 2", "image", "https://llm.pylindex.top/v1", "gpt-image-2", "sk-M51aqohVCR9C5VDJsteU829YimJW6TLUT7yTs78XX11Q5yb0", 3],
+    // --- Claude 中转 (kxaug) ---
+    ["Claude Opus 4.6 (A)", "chat", "https://pay.kxaug.xyz/v1", "claude-opus-4-6", "", 8],
+    // --- Claude 中转 (naapi) ---
+    ["Claude Opus 4.6 Thinking (B)", "chat", "https://naapi.cc/v1", "ac-claude-opus-4-6-thinking", "", 5],
+    // --- Claude 中转 (keeps - SAIKOU) ---
+    ["Claude Opus 4.5 Thinking (S)", "chat", "https://api.keeps.cc/v1", "[SAIKOU]claude-opus-4-5-thinking", "", 6],
+    // --- Claude 中转 (keeps - lm) ---
+    ["Claude Opus 4.6 Thinking (L)", "chat", "https://api.keeps.cc/v1", "［lm］claude-opus-4-6-thinking", "", 5],
+    // --- Gemini 中转 (naapi) ---
+    ["Gemini 3.1 Pro", "chat", "https://naapi.cc/v1", "gemini-3.1-pro-preview", "", 3],
+    ["Gemini 2.5 Flash Lite", "chat", "https://naapi.cc/v1", "gemini-2.5-flash-lite", "", 2],
+    ["Gemini 3 Pro", "chat", "https://naapi.cc/v1", "gemini-3-pro-preview", "", 3],
+    // --- 生图 ---
+    ["GPT Image 2", "image", "https://naapi.cc/v1", "gpt-image-2", "", 3],
   ];
   for (const r of rows) {
     const esc = (v) => String(v).replace(/'/g, "''");
@@ -203,9 +265,10 @@ export function save() {
 
 export function createWallet() {
   const id = crypto.randomUUID();
-  db.run(`INSERT INTO wallets (id) VALUES (?)`, [id]);
+  const secret = crypto.randomBytes(32).toString('hex');
+  db.run(`INSERT INTO wallets (id, secret) VALUES (?, ?)`, [id, secret]);
   save();
-  return { id, credits: 50 };
+  return { id, credits: 50, secret };
 }
 
 export function getWallet(id) {
@@ -213,6 +276,13 @@ export function getWallet(id) {
   if (result.length === 0 || result[0].values.length === 0) return null;
   const [wid, credits, created_at] = result[0].values[0];
   return { id: wid, credits, created_at };
+}
+
+
+export function verifyWallet(id, secret) {
+  const result = query(`SELECT secret FROM wallets WHERE id = ?`, [id]);
+  if (result.length === 0 || result[0].values.length === 0) return false;
+  return result[0].values[0][0] === secret;
 }
 
 export function deductCredits(walletId, amount) {
@@ -346,6 +416,26 @@ export function addProvider({ name, type, baseUrl, model, apiKey, costPerCall })
   save();
 }
 
+export function updateProvider(id, fields) {
+  const allowed = ['name', 'type', 'base_url', 'model', 'api_key_encrypted', 'cost_per_call', 'enabled'];
+  const sets = [];
+  const params = [];
+  for (const [k, v] of Object.entries(fields)) {
+    if (!allowed.includes(k)) continue;
+    sets.push(`${k} = ?`);
+    params.push(v);
+  }
+  if (sets.length === 0) return;
+  params.push(id);
+  db.run(`UPDATE api_providers SET ${sets.join(', ')} WHERE id = ?`, params);
+  save();
+}
+
+export function deleteProvider(id) {
+  db.run(`DELETE FROM api_providers WHERE id = ?`, [id]);
+  save();
+}
+
 // ===== Bug 操作 =====
 
 export function submitBug({ gameSlug, bugType, description, walletId }) {
@@ -437,7 +527,10 @@ export function getStats() {
   const keyCount = db.exec(`SELECT COUNT(*) FROM recharge_keys`)[0]?.values[0][0] || 0;
   const usedKeyCount = db.exec(`SELECT COUNT(*) FROM recharge_keys WHERE used_by IS NOT NULL`)[0]?.values[0][0] || 0;
 
-  return { walletCount, gameCount, bugCount, apiCallCount, totalCreditsUsed, keyCount, usedKeyCount };
+  const userCount = db.exec(`SELECT COUNT(*) FROM users`)[0]?.values[0][0] || 0;
+  const inviteCodeCount = db.exec(`SELECT COUNT(*) FROM invite_codes`)[0]?.values[0][0] || 0;
+
+  return { walletCount, gameCount, bugCount, apiCallCount, totalCreditsUsed, keyCount, usedKeyCount, userCount, inviteCodeCount };
 }
 
 // ===== 玩家自定义 API Key =====
@@ -517,4 +610,223 @@ export function publishProjectAsGame(project, slug) {
   fs.mkdirSync(gameDir, { recursive: true });
   // 返回路径信息供 server.js 使用
   return { gameDir, entryPath: `/storage/games/${slug}/index.html` };
+}
+
+// ===== 用户注册系统 =====
+
+export function createUser(email, passwordHash, displayName, walletId, inviteCodeId) {
+  db.run(
+    `INSERT INTO users (email, password_hash, display_name, wallet_id, invite_code_id) VALUES (?, ?, ?, ?, ?)`,
+    [email, passwordHash, displayName || '', walletId || '', inviteCodeId || null]
+  );
+  save();
+  const result = query(`SELECT * FROM users WHERE email = ?`, [email]);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const cols = result[0].columns;
+  const obj = {};
+  cols.forEach((c, i) => obj[c] = result[0].values[0][i]);
+  return obj;
+}
+
+export function getUserByEmail(email) {
+  const result = query(`SELECT * FROM users WHERE email = ?`, [email]);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const cols = result[0].columns;
+  const obj = {};
+  cols.forEach((c, i) => obj[c] = result[0].values[0][i]);
+  return obj;
+}
+
+export function getUserById(id) {
+  const result = query(`SELECT * FROM users WHERE id = ?`, [id]);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const cols = result[0].columns;
+  const obj = {};
+  cols.forEach((c, i) => obj[c] = result[0].values[0][i]);
+  return obj;
+}
+
+export function updateUserStatus(userId, status) {
+  db.run(`UPDATE users SET status = ? WHERE id = ?`, [status, userId]);
+  save();
+}
+
+export function updateUserLastLogin(userId) {
+  db.run(`UPDATE users SET last_login = datetime('now') WHERE id = ?`, [userId]);
+  save();
+}
+
+export function bindWalletToUser(walletId, userId) {
+  db.run(`UPDATE wallets SET user_id = ? WHERE id = ?`, [userId, walletId]);
+  save();
+}
+
+export function getWalletByUserId(userId) {
+  const result = query(`SELECT id, credits, secret FROM wallets WHERE user_id = ?`, [userId]);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const [id, credits, secret] = result[0].values[0];
+  return { id, credits, secret };
+}
+
+// ===== 邀请码 =====
+
+export function createInviteCode(code, maxUses, expiresAt, createdBy) {
+  db.run(
+    `INSERT INTO invite_codes (code, max_uses, expires_at, created_by) VALUES (?, ?, ?, ?)`,
+    [code, maxUses || 1, expiresAt || null, createdBy || 'admin']
+  );
+  save();
+}
+
+export function generateInviteCodes(count, maxUses, expiresAt) {
+  const codes = [];
+  for (let i = 0; i < count; i++) {
+    const code = 'INV-' + crypto.randomBytes(6).toString('hex').toUpperCase();
+    createInviteCode(code, maxUses, expiresAt, 'admin');
+    codes.push({ code, maxUses: maxUses || 1, expiresAt: expiresAt || null });
+  }
+  return codes;
+}
+
+export function getInviteCode(code) {
+  const result = query(`SELECT * FROM invite_codes WHERE code = ?`, [code]);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const cols = result[0].columns;
+  const obj = {};
+  cols.forEach((c, i) => obj[c] = result[0].values[0][i]);
+  return obj;
+}
+
+export function getInviteCodeById(id) {
+  const result = query(`SELECT * FROM invite_codes WHERE id = ?`, [id]);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const cols = result[0].columns;
+  const obj = {};
+  cols.forEach((c, i) => obj[c] = result[0].values[0][i]);
+  return obj;
+}
+
+export function incrementInviteCodeUsage(codeId) {
+  db.run(`UPDATE invite_codes SET used_count = used_count + 1 WHERE id = ?`, [codeId]);
+  save();
+}
+
+export function listInviteCodes() {
+  const result = db.exec(`SELECT * FROM invite_codes ORDER BY created_at DESC`);
+  if (result.length === 0) return [];
+  const cols = result[0].columns;
+  return result[0].values.map(row => {
+    const obj = {};
+    cols.forEach((c, i) => obj[c] = row[i]);
+    return obj;
+  });
+}
+
+export function updateInviteCode(id, fields) {
+  const allowed = ['max_uses', 'expires_at', 'enabled'];
+  const sets = [];
+  const params = [];
+  for (const [k, v] of Object.entries(fields)) {
+    if (!allowed.includes(k)) continue;
+    sets.push(`${k} = ?`);
+    params.push(v);
+  }
+  if (sets.length === 0) return;
+  params.push(id);
+  db.run(`UPDATE invite_codes SET ${sets.join(', ')} WHERE id = ?`, params);
+  save();
+}
+
+export function deleteInviteCode(id) {
+  db.run(`DELETE FROM invite_codes WHERE id = ?`, [id]);
+  save();
+}
+
+// ===== 用户会话 =====
+
+export function createUserSession(userId, sessionToken, deviceLabel, ipAddress) {
+  db.run(
+    `INSERT INTO user_sessions (user_id, session_token, device_label, ip_address) VALUES (?, ?, ?, ?)`,
+    [userId, sessionToken, deviceLabel || '', ipAddress || '']
+  );
+  save();
+}
+
+export function getUserSessionByToken(token) {
+  const result = query(`SELECT * FROM user_sessions WHERE session_token = ?`, [token]);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const cols = result[0].columns;
+  const obj = {};
+  cols.forEach((c, i) => obj[c] = result[0].values[0][i]);
+  return obj;
+}
+
+export function listUserSessions(userId) {
+  const result = query(`SELECT * FROM user_sessions WHERE user_id = ? ORDER BY last_active DESC`, [userId]);
+  if (result.length === 0) return [];
+  const cols = result[0].columns;
+  return result[0].values.map(row => {
+    const obj = {};
+    cols.forEach((c, i) => obj[c] = row[i]);
+    return obj;
+  });
+}
+
+export function updateSessionActivity(sessionId, ipAddress) {
+  db.run(`UPDATE user_sessions SET last_active = datetime('now'), ip_address = ? WHERE id = ?`, [ipAddress, sessionId]);
+  save();
+}
+
+export function deleteUserSession(sessionId) {
+  db.run(`DELETE FROM user_sessions WHERE id = ?`, [sessionId]);
+  save();
+}
+
+export function deleteUserSessionByToken(token) {
+  db.run(`DELETE FROM user_sessions WHERE session_token = ?`, [token]);
+  save();
+}
+
+export function cleanExpiredSessions(userId) {
+  db.run(`DELETE FROM user_sessions WHERE user_id = ? AND last_active < datetime('now', '-7 days')`, [userId]);
+  save();
+}
+
+export function countRecentIPs(userId, minutes) {
+  const sql = "SELECT COUNT(DISTINCT ip_address) FROM user_sessions WHERE user_id = ? AND last_active > datetime('now', '-" + String(parseInt(minutes)) + " minutes')";
+  const result = query(sql, [userId]);
+  if (result.length === 0 || result[0].values.length === 0) return 0;
+  return result[0].values[0][0] || 0;
+}
+
+export function countActiveSessions(userId) {
+  const result = query(
+    `SELECT COUNT(*) FROM user_sessions WHERE user_id = ? AND last_active > datetime('now', '-7 days')`,
+    [userId]
+  );
+  if (result.length === 0 || result[0].values.length === 0) return 0;
+  return result[0].values[0][0] || 0;
+}
+
+// ===== 统计扩展 =====
+
+export function getUserCount() {
+  const result = db.exec(`SELECT COUNT(*) FROM users`);
+  return result[0]?.values[0][0] || 0;
+}
+
+export function getInviteCodeCount() {
+  const result = db.exec(`SELECT COUNT(*) FROM invite_codes`);
+  return result[0]?.values[0][0] || 0;
+}
+
+export function listUsers() {
+  const result = db.exec(`SELECT id, email, display_name, wallet_id, status, created_at, last_login FROM users ORDER BY created_at DESC`);
+  if (result.length === 0) return [];
+  const cols = result[0].columns;
+  return result[0].values.map(row => {
+    const obj = {};
+    cols.forEach((c, i) => obj[c] = row[i]);
+    return obj;
+  });
 }

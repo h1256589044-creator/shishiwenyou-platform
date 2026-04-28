@@ -71,6 +71,8 @@ function loadAllData() {
   loadProviders();
   loadBugs();
   loadKeys();
+  loadInvites();
+  loadUsers();
 }
 
 // ===== 游戏管理 =====
@@ -167,8 +169,7 @@ async function loadProviders() {
   for (const type of PROVIDER_TYPE_ORDER) {
     const list = grouped[type];
     if (!list || list.length === 0) continue;
-    // 分组标题行
-    html += `<tr><td colspan="6" style="background:var(--bg1);font-weight:700;font-size:14px;padding:10px 12px;border-bottom:2px solid var(--bd);">${PROVIDER_TYPE_MAP[type] || type}（${list.length}）</td></tr>`;
+    html += `<tr><td colspan="7" style="background:var(--bg1);font-weight:700;font-size:14px;padding:10px 12px;border-bottom:2px solid var(--bd);">${PROVIDER_TYPE_MAP[type] || type}（${list.length}）</td></tr>`;
     for (const p of list) {
       html += `
         <tr>
@@ -178,15 +179,19 @@ async function loadProviders() {
           <td>${p.cost_per_call}</td>
           <td><span class="badge ${p.enabled ? 'badge-ok' : 'badge-wn'}">${p.enabled ? '启用' : '禁用'}</span></td>
           <td>${p.api_key_encrypted ? '已配置' : '<span style="color:var(--txD)">未配置</span>'}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-sm" onclick="editProvider(${p.id})" title="设置密钥">🔑</button>
+            <button class="btn btn-sm" onclick="toggleProvider(${p.id},${p.enabled?0:1})" title="${p.enabled?'禁用':'启用'}">${p.enabled?'⏸':'▶'}</button>
+            <button class="btn btn-sm btn-outline" onclick="deleteProviderConfirm(${p.id},'${p.name.replace(/'/g,"\\'")}')">🗑</button>
+          </td>
         </tr>`;
     }
   }
 
-  // 处理不在已知类型列表中的供应商
   const knownTypes = new Set(PROVIDER_TYPE_ORDER);
   const otherProviders = providers.filter(p => !knownTypes.has(p.type || 'chat'));
   if (otherProviders.length > 0) {
-    html += `<tr><td colspan="6" style="background:var(--bg1);font-weight:700;font-size:14px;padding:10px 12px;border-bottom:2px solid var(--bd);">其他（${otherProviders.length}）</td></tr>`;
+    html += `<tr><td colspan="7" style="background:var(--bg1);font-weight:700;font-size:14px;padding:10px 12px;border-bottom:2px solid var(--bd);">其他（${otherProviders.length}）</td></tr>`;
     for (const p of otherProviders) {
       html += `
         <tr>
@@ -196,12 +201,17 @@ async function loadProviders() {
           <td>${p.cost_per_call}</td>
           <td><span class="badge ${p.enabled ? 'badge-ok' : 'badge-wn'}">${p.enabled ? '启用' : '禁用'}</span></td>
           <td>${p.api_key_encrypted ? '已配置' : '<span style="color:var(--txD)">未配置</span>'}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-sm" onclick="editProvider(${p.id})" title="设置密钥">🔑</button>
+            <button class="btn btn-sm" onclick="toggleProvider(${p.id},${p.enabled?0:1})" title="${p.enabled?'禁用':'启用'}">${p.enabled?'⏸':'▶'}</button>
+            <button class="btn btn-sm btn-outline" onclick="deleteProviderConfirm(${p.id},'${p.name.replace(/'/g,"\\'")}')">🗑</button>
+          </td>
         </tr>`;
     }
   }
 
   if (html === '') {
-    html = '<tr><td colspan="6" style="text-align:center;color:var(--txM);padding:24px;">暂无供应商</td></tr>';
+    html = '<tr><td colspan="7" style="text-align:center;color:var(--txM);padding:24px;">暂无供应商</td></tr>';
   }
 
   tbody.innerHTML = html;
@@ -244,7 +254,6 @@ document.getElementById('addProviderBtn').onclick = async () => {
     return;
   }
 
-  // 清空表单
   document.getElementById('pName').value = '';
   document.getElementById('pUrl').value = '';
   document.getElementById('pModel').value = '';
@@ -253,6 +262,40 @@ document.getElementById('addProviderBtn').onclick = async () => {
   loadProviders();
   loadStats();
 };
+
+// ===== 供应商编辑/删除/切换 =====
+async function editProvider(id) {
+  const apiKey = prompt('输入该供应商的 API Key（留空则清除）：');
+  if (apiKey === null) return;
+  try {
+    await adminFetch('/api/admin/providers/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey: apiKey })
+    });
+    loadProviders();
+  } catch { alert('操作失败'); }
+}
+
+async function toggleProvider(id, enabled) {
+  try {
+    await adminFetch('/api/admin/providers/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: enabled })
+    });
+    loadProviders();
+  } catch { alert('操作失败'); }
+}
+
+async function deleteProviderConfirm(id, name) {
+  if (!confirm('确定删除供应商「' + name + '」？此操作不可撤销。')) return;
+  try {
+    await adminFetch('/api/admin/providers/' + id, { method: 'DELETE' });
+    loadProviders();
+    loadStats();
+  } catch { alert('删除失败'); }
+}
 
 // ===== Bug 中心 =====
 async function loadBugs(gameFilter) {
@@ -280,7 +323,6 @@ async function loadBugs(gameFilter) {
     </tr>
   `).join('');
 
-  // 更新筛选器
   const filter = document.getElementById('bugFilter');
   const games = [...new Set(bugs.map(b => b.game_slug).filter(Boolean))];
   const currentVal = filter.value;
@@ -331,6 +373,108 @@ document.getElementById('genKeysBtn').onclick = async () => {
   loadKeys();
   loadStats();
 };
+
+// ===== 邀请码管理 =====
+async function loadInvites() {
+  try {
+    const res = await adminFetch('/api/admin/invite-codes');
+    const codes = await res.json();
+    const tbody = document.getElementById('invitesTable');
+    if (!tbody) return;
+    tbody.innerHTML = codes.map(c => `
+      <tr>
+        <td><code>${c.code}</code></td>
+        <td>${c.max_uses}</td>
+        <td>${c.used_count}</td>
+        <td><span class="badge ${c.enabled ? 'badge-ok' : 'badge-wn'}">${c.enabled ? '启用' : '停用'}</span></td>
+        <td style="font-size:12px;color:var(--txM);">${c.expires_at || '永不'}</td>
+        <td style="font-size:12px;color:var(--txM);">${c.created_at || '—'}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-sm" onclick="toggleInvite(${c.id},${c.enabled?0:1})">${c.enabled?'停用':'启用'}</button>
+          <button class="btn btn-sm btn-outline" onclick="deleteInviteConfirm(${c.id},'${c.code}')">删除</button>
+        </td>
+      </tr>
+    `).join('');
+    if (codes.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--txM);padding:24px;">暂无邀请码</td></tr>';
+    }
+  } catch {}
+}
+
+document.getElementById('genInvBtn').onclick = async () => {
+  const count = parseInt(document.getElementById('invCount').value) || 5;
+  const maxUses = parseInt(document.getElementById('invMaxUses').value) || 1;
+  const expiresEl = document.getElementById('invExpires');
+  const expiresAt = expiresEl && expiresEl.value ? new Date(expiresEl.value).toISOString() : null;
+  const res = await adminFetch('/api/admin/invite-codes/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ count, maxUses, expiresAt })
+  });
+  const codes = await res.json();
+  document.getElementById('newInvites').innerHTML =
+    '<div style="margin-bottom:8px;color:var(--ok);">生成成功：</div>' +
+    codes.map(c => '<div>' + c.code + '</div>').join('');
+  loadInvites();
+};
+
+async function toggleInvite(id, enabled) {
+  try {
+    await adminFetch('/api/admin/invite-codes/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: enabled })
+    });
+    loadInvites();
+  } catch { alert('操作失败'); }
+}
+
+async function deleteInviteConfirm(id, code) {
+  if (!confirm('确定删除邀请码「' + code + '」？')) return;
+  try {
+    await adminFetch('/api/admin/invite-codes/' + id, { method: 'DELETE' });
+    loadInvites();
+  } catch { alert('删除失败'); }
+}
+
+// ===== 用户管理 =====
+async function loadUsers() {
+  try {
+    const res = await adminFetch('/api/admin/users');
+    const users = await res.json();
+    const tbody = document.getElementById('usersTable');
+    if (!tbody) return;
+    tbody.innerHTML = users.map(u => `
+      <tr>
+        <td>${u.id}</td>
+        <td>${u.email}</td>
+        <td>${u.display_name || '—'}</td>
+        <td><code style="font-size:11px;">${u.wallet_id ? u.wallet_id.slice(0,8) + '...' : '—'}</code></td>
+        <td><span class="badge ${u.status === 'active' ? 'badge-ok' : 'badge-wn'}">${u.status}</span></td>
+        <td style="font-size:12px;color:var(--txM);">${u.created_at || '—'}</td>
+        <td>
+          ${u.status === 'active'
+            ? '<button class="btn btn-sm btn-outline" onclick="toggleUserStatus(' + u.id + ',\'suspended\')">停用</button>'
+            : '<button class="btn btn-sm" onclick="toggleUserStatus(' + u.id + ',\'active\')">启用</button>'}
+        </td>
+      </tr>
+    `).join('');
+    if (users.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--txM);padding:24px;">暂无注册用户</td></tr>';
+    }
+  } catch {}
+}
+
+async function toggleUserStatus(id, status) {
+  try {
+    await adminFetch('/api/admin/users/' + id + '/status', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: status })
+    });
+    loadUsers();
+  } catch { alert('操作失败'); }
+}
 
 // 主题初始化
 document.addEventListener('DOMContentLoaded', () => {
