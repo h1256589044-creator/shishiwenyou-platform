@@ -1,6 +1,7 @@
 # 石室文游 - 项目状态快照
-> 生成时间: 2026-05-04
-> 生成方式: 自动考古扫描
+> 生成时间: 2026-05-04 22:08
+> 生成方式: 自动考古扫描（第二版，阶段B已提交+缺陷已修复）
+> 版本: v0.4.0
 
 ## 一、项目架构总览
 
@@ -213,15 +214,15 @@ flowchart TB
 
 ### 4. 管理后台
 - **文件**: `public/pages/admin.html`, `public/js/admin.js`
-- **现状**: 仪表盘统计、游戏上传/上下架、供应商管理（按类型分组）、Bug中心、充值密钥生成、邀请码管理、用户管理、**创作者项目审核**
+- **现状**: 仪表盘统计、游戏上传/上下架、供应商管理（按类型分组）、Bug中心、充值密钥生成、邀请码管理、用户管理、创作者项目审核
 
 ### 5. 创作者工坊（文字游戏）
 - **文件**: `public/pages/workshop.html`, `public/js/workshop.js`, `build-game.js`
 - **现状**: 注册/登录(JWT)、项目CRUD、世界书编辑器（10种position）、数值养成体系编辑器、AI辅助生成世界书条目、预览试玩、导出HTML、文件上传、直接发布到平台
 
 ### 6. AVG 视觉小说工坊
-- **文件**: `public/js/workshop-avg.js`(945行), `build-avg-game.js`(572行), `workshop.html`(AVG编辑区)
-- **现状**: 角色管理（立绘/表情/AI生图）、场景管理（背景/变体/AI生图）、剧情编辑器（章节→节拍：旁白/对话/选择/转场）、AVG播放引擎（打字机/场景切换/角色进出/存读档/自动快进）、导出单HTML + 发布
+- **文件**: `public/js/workshop-avg.js`(945行), `build-avg-game.js`(574行), `workshop.html`(AVG编辑区)
+- **现状**: 角色管理（立绘/表情/AI生图）、场景管理（背景/变体/AI生图）、剧情编辑器（章节→节拍：旁白/对话/选择/转场）、AVG播放引擎（打字机/场景切换/角色进出/存读档/自动快进/选项goto跳转）、导出单HTML + 发布
 
 ### 7. 用户注册系统
 - **文件**: `server.js`(auth路由), `db.js`(user/invite/session CRUD), `public/pages/settings.html`
@@ -233,71 +234,67 @@ flowchart TB
 
 ### 9. 测试
 - **文件**: `tests/platform.test.js` (533行)
-- **现状**: 13个 describe 块、55+ 个测试用例，覆盖钱包/充值/游戏/供应商/Bug/创作者/用户/邀请码/会话/统计/AVG角色/AVG场景/AVG章节节拍
+- **现状**: 13个 describe 块、56 个测试用例全部通过，覆盖钱包/充值/游戏/供应商/Bug/创作者/用户/邀请码/会话/统计/AVG角色/AVG场景/AVG章节节拍
 
 ## 五、半成品 / WIP 🚧
 
-| 文件 | 行号 | 标记 | 内容 |
-|------|------|------|------|
-| `build-avg-game.js` | 437 | TODO | `// 如果有 goto，跳转（TODO：需要实现 beat id -> index 映射）` — AVG导出器中选项跳转功能未完成 |
+**无。** 所有已知 TODO 已在本次会话中修复。
 
-**总结**: 项目代码中仅有 **1 个 TODO**，位于 AVG 导出器的选项跳转逻辑。当前选项（choice beat）可以设置 goto 目标，但导出时的运行时跳转逻辑尚未实现 beat id 到 index 的映射。
+## 六、最近改动摘要（git log）
 
-## 六、最近改动摘要
-
-项目仅有 **2 次提交**：
-1. `030f51e` — 初始提交：石室文游平台 v1.0
-2. `c944e6f` — v0.3.0: 用户注册系统 + 邀请码管理 + 用户管理
-
-**工作树中存在大量未提交改动**（+1692行/-208行），内容为**阶段 B 完整实现**：AVG 视觉小说创作工坊 + 管理后台创作者项目审核 + 文件上传功能。
+```
+840bb3d chore: 版本号更新至 v0.4.0
+65b183f fix: 实现 AVG 导出器 choice beat 的 goto 跳转逻辑
+bf731a2 feat: 阶段B完成 - AVG视觉小说工坊 + 管理后台审核 + 文件上传
+bf49e2b docs: 项目状态考古恢复快照 2026-05-04
+c944e6f v0.3.0: 用户注册系统 + 邀请码管理 + 用户管理
+030f51e 初始提交：石室文游平台 v1.0
+```
 
 ## 七、未提交的变更
 
-### 已修改文件（8个）
-| 文件 | 变更量 | 内容 |
-|------|--------|------|
-| `CLAUDE.md` | +30/-5 | 新增 AVG 相关文档、中文交流要求、更新已完成功能列表 |
-| `db.js` | +325 | 新增 AVG 4张表建表 + project_type列 + listAllProjects + 全部 AVG CRUD 函数（248行新增） |
-| `server.js` | +430 | 新增 AVG 所有 API 路由 + 管理员创作者项目审核路由 + 文件上传路由 |
-| `public/js/admin.js` | +66 | 新增创作者项目审核面板逻辑（loadCreatorProjects, setProjectStatus, deleteCreatorProjectConfirm） |
-| `public/js/workshop.js` | +136/-72 | 项目类型分支（文字游戏 vs 视觉小说）、文件上传功能、AVG 模式切换 |
-| `public/pages/admin.html` | +17 | 新增"创作者项目"标签页 + 筛选/表格 HTML |
-| `public/pages/workshop.html` | +235 | 新增 AVG 编辑器全部 HTML 结构 + CSS 样式 |
-| `tests/platform.test.js` | +661/-172 | 完全重写：13模块55用例（含 AVG 角色/场景/章节/节拍测试） |
-
-### 新增未跟踪文件（2个）
-| 文件 | 行数 | 内容 |
-|------|------|------|
-| `build-avg-game.js` | 572行 | AVG 视觉小说 HTML 导出构建器（完整播放引擎：打字机、场景切换、角色进出、存读档、自动快进） |
-| `public/js/workshop-avg.js` | 945行 | AVG 视觉小说工坊前端逻辑（角色/场景/剧情编辑器 + AI生图 + 预览 + 发布） |
-
-### 变更状态判断
-这些改动是**完整的阶段 B 实现**，功能代码已写完，CLAUDE.md 已更新标记为"已完成"。尚未 commit 可能是因为上个窗口异常退出。**可以安全提交**。
+**无。** 工作树干净（`nothing to commit, working tree clean`）。
 
 ## 八、潜在风险
 
-### 1. 大量代码未提交 ⚠️
-+1692 行改动处于工作树中未暂存状态。若误执行 `git checkout .` 或 `git clean` 将丢失全部阶段 B 代码。**建议立即提交**。
-
-### 2. 孤立脚本文件
-- `scripts/fix-wallet-secret.js` — 一次性迁移脚本（为钱包添加 secret 字段），已执行完毕，可视为历史工具
-- `scripts/fix-xss.js` — 一次性 XSS 修复脚本
-
-这些脚本不在正常运行流程中，不影响功能，但也未被 gitignore。
-
-### 3. AVG 导出器 goto 跳转未实现
-`build-avg-game.js:437` 的 TODO 表明：当 AVG 游戏中使用"选择"节拍并设置 goto 跳转时，导出的 HTML 不会正确跳转到目标节拍。这是阶段 B 唯一的功能缺口。
-
-### 4. package.json 版本号滞后
-`package.json` 中 `version: "0.2.0"`，但最新提交已标记 v0.3.0，且工作树中是阶段 B（应为 v0.4.0+）。
-
-### 5. 硬编码凭据（开发环境）
+### 1. 硬编码凭据（开发环境）
 - `server.js:55` — `ADMIN_PASS = 'shishi2026'`（开发默认值，通过 .env 覆盖）
 - `JWT_SECRET = 'shishiwenyou-dev-secret'`（同上）
-- 这些是 fallback 值，.env 文件未被跟踪（正确），但部署时必须设置环境变量
+- 部署时必须通过环境变量设置安全值
 
-### 6. CRLF 换行符混杂
-git diff 显示多个文件有 `LF will be replaced by CRLF` 警告（workshop.js, admin.html, workshop.html, test.js）。Windows 开发环境正常现象，但可能导致 diff 噪音。
+### 2. 孤立脚本文件
+- `scripts/fix-wallet-secret.js` — 一次性迁移脚本（为钱包添加 secret 字段），已执行完毕
+- `scripts/fix-xss.js` — 一次性 XSS 修复脚本
+- 不影响功能，但占用仓库空间
 
-### 7. 数据库文件二进制
-`data/platform.db` 是 git 未跟踪的二进制文件（正确）。修改表结构后需删除重建。当前数据库 schema 与代码中的 CREATE TABLE 一致。
+### 3. CRLF 换行符混杂
+Windows 开发环境正常现象，多个文件有 LF/CRLF 混用。可通过 `.gitattributes` 统一，非紧急。
+
+### 4. 5个游戏缺少封面图
+只有 ashcrow 和 rome 有封面，其他5个需要手动上传或 AI 生成。
+
+### 5. WorldX 集成未开始
+CLAUDE.md 中提到计划引入 github.com/YGYOOO/WorldX，尚未启动。
+
+## 九、代码量统计
+
+| 文件 | 行数 | 职责 |
+|------|------|------|
+| server.js | 1384 | Express 路由层 |
+| db.js | 1149 | 数据库 CRUD |
+| workshop.js | 1397 | 文字游戏工坊前端 |
+| workshop-avg.js | 945 | AVG工坊前端 |
+| build-avg-game.js | 574 | AVG HTML导出 |
+| tests/platform.test.js | 533 | 测试用例 |
+| admin.js | 548 | 管理后台前端 |
+| app.js | 238 | 公共前端逻辑 |
+| bridge.js | 145 | 游戏SDK |
+| build-game.js | 123 | 文字游戏HTML导出 |
+| overlay.js | 111 | 浮窗 |
+| **合计** | **7147** | |
+
+## 十、下一步路线图
+
+根据 CLAUDE.md 和 memory/WORKPLAN.md：
+- **阶段 C**: Live2D 角色动画 + TTS 语音（4-6会话）
+- **阶段 D**: 高级功能（变量系统、多结局等）
