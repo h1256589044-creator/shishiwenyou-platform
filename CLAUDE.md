@@ -8,7 +8,12 @@
 
 **修改代码前：**先 Read 完整了解上下文，理解后再修改。
 
-**修改后：**自动运行测试验证改动。
+**修改后：**每次修改后自动运行测试,自动运行测试验证改动。
+
+请始终使用中文与我交流，包括：
+- 所有提问使用中文
+- 所有解释和说明使用中文
+- 代码注释可以使用英文，但对话必须使用中文
 
 ---
 
@@ -43,7 +48,8 @@
 D:\projects\shishiwenyou-platform\
 ├── server.js          — Express 后端（所有路由）
 ├── db.js              — 数据库层（所有 CRUD 函数）
-├── build-game.js      — 游戏 HTML 生成器（发布用）
+├── build-game.js      — 游戏 HTML 生成器（文字游戏发布用）
+├── build-avg-game.js  — AVG 视觉小说 HTML 导出构建器
 ├── package.json       — ESM, v0.2.0
 ├── .env               — 环境变量
 ├── CLAUDE.md          — 本文档
@@ -59,7 +65,8 @@ D:\projects\shishiwenyou-platform\
 │   │   ├── bridge.js    — 游戏SDK（自动拦截LLM API调用）
 │   │   ├── overlay.js   — 游戏页浮窗（API选择+Bug提交）
 │   │   ├── admin.js     — 后台管理逻辑
-│   │   └── workshop.js  — 创作者工坊逻辑（IIFE模块，暴露 Workshop 对象）
+│   │   ├── workshop.js  — 创作者工坊逻辑（IIFE模块，暴露 Workshop 对象）
+│   │   └── workshop-avg.js — AVG视觉小说工坊逻辑（IIFE模块，暴露 WorkshopAvg 对象）
 │   └── pages/
 │       ├── index.html        — 首页（游戏目录+新手引导）
 │       ├── play.html         — 游戏播放页（iframe+浮窗）
@@ -70,7 +77,8 @@ D:\projects\shishiwenyou-platform\
 └── storage/
     ├── covers/        — 游戏封面图片
     ├── games/         — 游戏文件（每游戏一个目录/index.html）
-    └── uploads/       — 上传临时文件
+    ├── uploads/       — 上传临时文件
+    └── avg/           — AVG素材（characters/{pid}/{cid}/, scenes/{pid}/{sid}/）
 ```
 
 ### 路由体系
@@ -83,6 +91,7 @@ D:\projects\shishiwenyou-platform\
 | `/api/wallet/*` `/api/games` `/api/proxy` `/api/bugs` `/api/providers` | 无/钱包ID | 公共 API |
 | `/api/admin/*` | Basic Auth (admin:shishi2026) | 管理员 API |
 | `/api/creator/*` | JWT Bearer | 创作者 API |
+| `/api/creator/*/avg/*` | JWT Bearer | AVG视觉小说 CRUD + 上传 + 导出 |
 
 ### 数据库表
 
@@ -99,7 +108,11 @@ D:\projects\shishiwenyou-platform\
 | invite_codes | 邀请码 | code(UNIQUE), max_uses, used_count, expires_at, enabled |
 | user_sessions | 用户会话 | user_id, session_token, device_label, ip_address, last_active |
 | creators | 创作者账号 | username(UNIQUE), password_hash |
-| creator_projects | 创作者项目 | creator_id, name, description, worldbook_data(JSON), rules_data(JSON), status |
+| creator_projects | 创作者项目 | creator_id, name, description, worldbook_data(JSON), rules_data(JSON), project_type, status |
+| avg_characters | AVG角色 | project_id, name, description, personality, color, portrait_path, expressions(JSON), sort_order |
+| avg_scenes | AVG场景 | project_id, name, description, image_path, variants(JSON), sort_order |
+| avg_chapters | AVG章节 | project_id, name, sort_order |
+| avg_beats | AVG节拍 | chapter_id, project_id, beat_type, data(JSON), sort_order |
 
 ### CSS 主题系统
 
@@ -123,17 +136,18 @@ D:\projects\shishiwenyou-platform\
 3. **API代理**: 文本对话代理（/api/proxy）、生图代理（/api/proxy/image）、积分扣费/退款、速率限制
 4. **后台管理**: 仪表盘统计、游戏上传/上下架、供应商管理（按类型分组）、Bug中心、充值密钥生成、邀请码管理（生成/启停/删除）、用户管理（查看/停用/启用）
 5. **创作者工坊**: 注册/登录(JWT)、项目CRUD、世界书编辑器（本地+服务器同步）、数值养成体系编辑器、AI辅助生成世界书条目、预览试玩、导出HTML、直接发布到平台
+6. **AVG视觉小说工坊**: 角色管理（立绘/表情/AI生图）、场景管理（背景/变体/AI生图）、剧情编辑器（章节→节拍：旁白/对话/选择/转场）、AVG播放引擎（打字机/场景切换/角色进出/存读档/自动快进）、导出单HTML + 发布
 6. **前台**: 首页游戏目录+新手引导弹窗、昼夜主题切换、粒子动画
 7. **浮窗**: 游戏页API设置面板+Bug提交面板
 
 ## 已知Bug / 未实现
 
 1. **【已修复】seed 函数** — 原因是 db.exec(sql) 在 ESM 模式下不稳定，改用 db.run(sql) 后全部 7 个游戏和 3 个供应商正常插入。
-2. **创作者工坊文件上传** — HTML上传到项目的功能未实现（只有手动导出HTML）
+2. **【已实现】创作者工坊文件上传** — 工坊基本信息面板支持上传 HTML 游戏文件，服务端存至 `storage/games/creator-project-{id}/index.html`
 3. **WorldX 集成** — 计划引入 github.com/YGYOOO/WorldX 用于世界模型构建，留待后续
 4. **游戏封面** — 只有 ashcrow 和 rome 有封面，其他5个需要手动上传
-5. **后台创作者项目审核** — 后台没有查看/审核创作者提交的项目的界面
-6. **测试文件过时** — `tests/platform.test.js` 引用的是旧架构的函数，需要重写
+5. **【已实现】后台创作者项目审核** — 管理后台「创作者项目」标签页，可查看所有项目、按状态筛选、发布/下架/删除
+6. **【已重写】测试文件** — `tests/platform.test.js` 覆盖 13 个模块、55 个测试用例，全部通过
 
 ## 开发准则
 
@@ -145,3 +159,7 @@ D:\projects\shishiwenyou-platform\
 6. **保持精简**: 用户是文科生，代码结构要简洁，注释要用中文说人话
 7. **save() 必须调用**: 任何修改数据库的操作（INSERT/UPDATE/DELETE）之后必须调用 `save()` 持久化到文件
 8. **删除数据库重建**: 修改表结构后，删除 `data/platform.db` 让服务器重建
+
+## 参考文档
+
+- 项目状态文档: docs/PROJECT-STATE.md（2026-05-04 考古恢复生成）
