@@ -222,6 +222,8 @@ var AVG = (function() {
   (data.characters || []).forEach(function(c) { charMap[c.id] = c; });
   var sceneMap = {};
   (data.scenes || []).forEach(function(s) { sceneMap[s.id] = s; });
+  var beatIdToIndex = {};
+  beats.forEach(function(b, i) { if (b.id) beatIdToIndex[b.id] = i; });
 
   function start() {
     document.getElementById('title-screen').onclick = function() {
@@ -434,8 +436,11 @@ var AVG = (function() {
       btn.onclick = function() {
         addHistory(null, '[选择] ' + opt.text);
         hide('choice-panel');
-        // 如果有 goto，跳转（TODO：需要实现 beat id -> index 映射）
-        currentIdx++;
+        if (opt.goto && beatIdToIndex[opt.goto] !== undefined) {
+          currentIdx = beatIdToIndex[opt.goto];
+        } else {
+          currentIdx++;
+        }
         playBeat();
       };
       optsEl.appendChild(btn);
