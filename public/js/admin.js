@@ -73,6 +73,7 @@ function loadAllData() {
   loadKeys();
   loadInvites();
   loadUsers();
+  loadCreatorProjects();
 }
 
 // ===== 游戏管理 =====
@@ -474,6 +475,71 @@ async function toggleUserStatus(id, status) {
     });
     loadUsers();
   } catch { alert('操作失败'); }
+}
+
+// ===== 创作者项目审核 =====
+async function loadCreatorProjects(statusFilter) {
+  try {
+    const res = await adminFetch('/api/admin/creator-projects');
+    let projects = await res.json();
+    const tbody = document.getElementById('creatorProjectsTable');
+    if (!tbody) return;
+
+    if (statusFilter) {
+      projects = projects.filter(p => p.status === statusFilter);
+    }
+
+    tbody.innerHTML = projects.map(p => `
+      <tr>
+        <td>${p.id}</td>
+        <td>${p.creator_username || '未知'}</td>
+        <td>${p.name}</td>
+        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.description || '—'}</td>
+        <td>${p.game_path ? '<span style="color:var(--ok);">已上传</span>' : '<span style="color:var(--txD);">无</span>'}</td>
+        <td><span class="badge ${p.status === 'published' ? 'badge-ok' : p.status === 'removed' ? 'badge-wn' : ''}">${p.status}</span></td>
+        <td style="font-size:12px;color:var(--txM);">${p.created_at || '—'}</td>
+        <td style="white-space:nowrap;">
+          ${p.status === 'draft'
+            ? '<button class="btn btn-sm" onclick="setProjectStatus(' + p.id + ',\'published\')">发布</button>'
+            : p.status === 'published'
+              ? '<button class="btn btn-sm btn-outline" onclick="setProjectStatus(' + p.id + ',\'removed\')">下架</button>'
+              : '<button class="btn btn-sm" onclick="setProjectStatus(' + p.id + ',\'published\')">上架</button>'}
+          <button class="btn btn-sm btn-outline" onclick="deleteCreatorProjectConfirm(${p.id},'${(p.name||'').replace(/'/g,"\\'")}')">删除</button>
+        </td>
+      </tr>
+    `).join('');
+
+    if (projects.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--txM);padding:24px;">暂无创作者项目</td></tr>';
+    }
+  } catch {}
+}
+
+async function setProjectStatus(id, status) {
+  try {
+    await adminFetch('/api/admin/creator-projects/' + id + '/status', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
+    loadCreatorProjects(document.getElementById('projectStatusFilter')?.value || null);
+  } catch { alert('操作失败'); }
+}
+
+async function deleteCreatorProjectConfirm(id, name) {
+  if (!confirm('确定删除项目「' + name + '」？此操作不可撤销。')) return;
+  try {
+    await adminFetch('/api/admin/creator-projects/' + id, { method: 'DELETE' });
+    loadCreatorProjects(document.getElementById('projectStatusFilter')?.value || null);
+  } catch { alert('删除失败'); }
+}
+
+// 项目状态筛选
+const projectStatusFilterEl = document.getElementById('projectStatusFilter');
+if (projectStatusFilterEl) {
+  projectStatusFilterEl.onchange = () => {
+    loadCreatorProjects(projectStatusFilterEl.value || null);
+  };
 }
 
 // 主题初始化

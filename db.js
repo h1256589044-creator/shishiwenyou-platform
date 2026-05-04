@@ -155,6 +155,63 @@ export async function initDB() {
   // 为 creator_projects 添加新列（兼容已有数据库）
   try { db.run(`ALTER TABLE creator_projects ADD COLUMN worldbook_data TEXT DEFAULT '[]'`); } catch {}
   try { db.run(`ALTER TABLE creator_projects ADD COLUMN rules_data TEXT DEFAULT '{}'`); } catch {}
+  try { db.run(`ALTER TABLE creator_projects ADD COLUMN project_type TEXT DEFAULT 'text_game'`); } catch {}
+
+  // ===== AVG 视觉小说相关表 =====
+  db.run(`
+    CREATE TABLE IF NOT EXISTS avg_characters (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT DEFAULT '',
+      personality TEXT DEFAULT '',
+      color TEXT DEFAULT '#c8b888',
+      portrait_path TEXT DEFAULT '',
+      expressions TEXT DEFAULT '{}',
+      sort_order INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (project_id) REFERENCES creator_projects(id)
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS avg_scenes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT DEFAULT '',
+      image_path TEXT DEFAULT '',
+      variants TEXT DEFAULT '{}',
+      sort_order INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (project_id) REFERENCES creator_projects(id)
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS avg_chapters (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      sort_order INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (project_id) REFERENCES creator_projects(id)
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS avg_beats (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      chapter_id INTEGER NOT NULL,
+      project_id INTEGER NOT NULL,
+      beat_type TEXT NOT NULL,
+      data TEXT DEFAULT '{}',
+      sort_order INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (chapter_id) REFERENCES avg_chapters(id),
+      FOREIGN KEY (project_id) REFERENCES creator_projects(id)
+    )
+  `);
 
   // ===== 用户注册系统新增表 =====
   db.run(`
@@ -508,10 +565,25 @@ export function listCreatorProjects(creatorId) {
   });
 }
 
-export function createProject(creatorId, name, description) {
+// 管理员查看所有创作者项目（含创作者用户名）
+export function listAllProjects() {
+  const result = query(
+    `SELECT p.*, c.username AS creator_username FROM creator_projects p LEFT JOIN creators c ON p.creator_id = c.id ORDER BY p.created_at DESC`,
+    []
+  );
+  if (result.length === 0) return [];
+  const cols = result[0].columns;
+  return result[0].values.map(row => {
+    const obj = {};
+    cols.forEach((c, i) => obj[c] = row[i]);
+    return obj;
+  });
+}
+
+export function createProject(creatorId, name, description, projectType) {
   db.run(
-    `INSERT INTO creator_projects (creator_id, name, description) VALUES (?, ?, ?)`,
-    [creatorId, name, description || '']
+    `INSERT INTO creator_projects (creator_id, name, description, project_type) VALUES (?, ?, ?, ?)`,
+    [creatorId, name, description || '', projectType || 'text_game']
   );
   save();
 }
@@ -586,7 +658,7 @@ export function getProject(id) {
 }
 
 export function updateProject(id, fields) {
-  const allowed = ['name', 'description', 'cover_path', 'game_path', 'status', 'worldbook_data', 'rules_data'];
+  const allowed = ['name', 'description', 'cover_path', 'game_path', 'status', 'worldbook_data', 'rules_data', 'project_type'];
   const sets = [];
   const params = [];
   for (const [k, v] of Object.entries(fields)) {
@@ -829,4 +901,249 @@ export function listUsers() {
     cols.forEach((c, i) => obj[c] = row[i]);
     return obj;
   });
+}
+
+// ===== AVG 角色 =====
+
+export function listAvgCharacters(projectId) {
+  const result = query(`SELECT * FROM avg_characters WHERE project_id = ? ORDER BY sort_order, id`, [projectId]);
+  if (result.length === 0) return [];
+  const cols = result[0].columns;
+  return result[0].values.map(row => {
+    const obj = {};
+    cols.forEach((c, i) => obj[c] = row[i]);
+    try { obj.expressions = JSON.parse(obj.expressions || '{}'); } catch { obj.expressions = {}; }
+    return obj;
+  });
+}
+
+export function getAvgCharacter(id) {
+  const result = query(`SELECT * FROM avg_characters WHERE id = ?`, [id]);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const cols = result[0].columns;
+  const obj = {};
+  cols.forEach((c, i) => obj[c] = result[0].values[0][i]);
+  try { obj.expressions = JSON.parse(obj.expressions || '{}'); } catch { obj.expressions = {}; }
+  return obj;
+}
+
+export function createAvgCharacter(projectId, name, description, personality) {
+  const maxOrder = query(`SELECT MAX(sort_order) FROM avg_characters WHERE project_id = ?`, [projectId]);
+  const nextOrder = (maxOrder.length > 0 && maxOrder[0].values[0][0] !== null) ? maxOrder[0].values[0][0] + 1 : 0;
+  db.run(
+    `INSERT INTO avg_characters (project_id, name, description, personality, sort_order) VALUES (?, ?, ?, ?, ?)`,
+    [projectId, name, description || '', personality || '', nextOrder]
+  );
+  const result = db.exec(`SELECT last_insert_rowid()`);
+  const id = result.length > 0 ? result[0].values[0][0] : null;
+  save();
+  return id;
+}
+
+export function updateAvgCharacter(id, fields) {
+  const allowed = ['name', 'description', 'personality', 'color', 'portrait_path', 'expressions', 'sort_order'];
+  const sets = [];
+  const params = [];
+  for (const [k, v] of Object.entries(fields)) {
+    if (!allowed.includes(k)) continue;
+    sets.push(`${k} = ?`);
+    params.push(k === 'expressions' && typeof v === 'object' ? JSON.stringify(v) : v);
+  }
+  if (sets.length === 0) return;
+  params.push(id);
+  db.run(`UPDATE avg_characters SET ${sets.join(', ')} WHERE id = ?`, params);
+  save();
+}
+
+export function deleteAvgCharacter(id) {
+  db.run(`DELETE FROM avg_characters WHERE id = ?`, [id]);
+  save();
+}
+
+// ===== AVG 场景 =====
+
+export function listAvgScenes(projectId) {
+  const result = query(`SELECT * FROM avg_scenes WHERE project_id = ? ORDER BY sort_order, id`, [projectId]);
+  if (result.length === 0) return [];
+  const cols = result[0].columns;
+  return result[0].values.map(row => {
+    const obj = {};
+    cols.forEach((c, i) => obj[c] = row[i]);
+    try { obj.variants = JSON.parse(obj.variants || '{}'); } catch { obj.variants = {}; }
+    return obj;
+  });
+}
+
+export function getAvgScene(id) {
+  const result = query(`SELECT * FROM avg_scenes WHERE id = ?`, [id]);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const cols = result[0].columns;
+  const obj = {};
+  cols.forEach((c, i) => obj[c] = result[0].values[0][i]);
+  try { obj.variants = JSON.parse(obj.variants || '{}'); } catch { obj.variants = {}; }
+  return obj;
+}
+
+export function createAvgScene(projectId, name, description) {
+  const maxOrder = query(`SELECT MAX(sort_order) FROM avg_scenes WHERE project_id = ?`, [projectId]);
+  const nextOrder = (maxOrder.length > 0 && maxOrder[0].values[0][0] !== null) ? maxOrder[0].values[0][0] + 1 : 0;
+  db.run(
+    `INSERT INTO avg_scenes (project_id, name, description, sort_order) VALUES (?, ?, ?, ?)`,
+    [projectId, name, description || '', nextOrder]
+  );
+  const result = db.exec(`SELECT last_insert_rowid()`);
+  const id = result.length > 0 ? result[0].values[0][0] : null;
+  save();
+  return id;
+}
+
+export function updateAvgScene(id, fields) {
+  const allowed = ['name', 'description', 'image_path', 'variants', 'sort_order'];
+  const sets = [];
+  const params = [];
+  for (const [k, v] of Object.entries(fields)) {
+    if (!allowed.includes(k)) continue;
+    sets.push(`${k} = ?`);
+    params.push(k === 'variants' && typeof v === 'object' ? JSON.stringify(v) : v);
+  }
+  if (sets.length === 0) return;
+  params.push(id);
+  db.run(`UPDATE avg_scenes SET ${sets.join(', ')} WHERE id = ?`, params);
+  save();
+}
+
+export function deleteAvgScene(id) {
+  db.run(`DELETE FROM avg_scenes WHERE id = ?`, [id]);
+  save();
+}
+
+// ===== AVG 章节 =====
+
+export function listAvgChapters(projectId) {
+  const result = query(`SELECT * FROM avg_chapters WHERE project_id = ? ORDER BY sort_order, id`, [projectId]);
+  if (result.length === 0) return [];
+  const cols = result[0].columns;
+  return result[0].values.map(row => {
+    const obj = {};
+    cols.forEach((c, i) => obj[c] = row[i]);
+    return obj;
+  });
+}
+
+export function getAvgChapter(id) {
+  const result = query(`SELECT * FROM avg_chapters WHERE id = ?`, [id]);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const cols = result[0].columns;
+  const obj = {};
+  cols.forEach((c, i) => obj[c] = result[0].values[0][i]);
+  return obj;
+}
+
+export function createAvgChapter(projectId, name) {
+  const maxOrder = query(`SELECT MAX(sort_order) FROM avg_chapters WHERE project_id = ?`, [projectId]);
+  const nextOrder = (maxOrder.length > 0 && maxOrder[0].values[0][0] !== null) ? maxOrder[0].values[0][0] + 1 : 0;
+  db.run(
+    `INSERT INTO avg_chapters (project_id, name, sort_order) VALUES (?, ?, ?)`,
+    [projectId, name, nextOrder]
+  );
+  const result = db.exec(`SELECT last_insert_rowid()`);
+  const id = result.length > 0 ? result[0].values[0][0] : null;
+  save();
+  return id;
+}
+
+export function updateAvgChapter(id, fields) {
+  const allowed = ['name', 'sort_order'];
+  const sets = [];
+  const params = [];
+  for (const [k, v] of Object.entries(fields)) {
+    if (!allowed.includes(k)) continue;
+    sets.push(`${k} = ?`);
+    params.push(v);
+  }
+  if (sets.length === 0) return;
+  params.push(id);
+  db.run(`UPDATE avg_chapters SET ${sets.join(', ')} WHERE id = ?`, params);
+  save();
+}
+
+export function deleteAvgChapter(id) {
+  db.run(`DELETE FROM avg_beats WHERE chapter_id = ?`, [id]);
+  db.run(`DELETE FROM avg_chapters WHERE id = ?`, [id]);
+  save();
+}
+
+// ===== AVG 节拍 =====
+
+export function listAvgBeats(chapterId) {
+  const result = query(`SELECT * FROM avg_beats WHERE chapter_id = ? ORDER BY sort_order, id`, [chapterId]);
+  if (result.length === 0) return [];
+  const cols = result[0].columns;
+  return result[0].values.map(row => {
+    const obj = {};
+    cols.forEach((c, i) => obj[c] = row[i]);
+    try { obj.data = JSON.parse(obj.data || '{}'); } catch { obj.data = {}; }
+    return obj;
+  });
+}
+
+export function getAvgBeat(id) {
+  const result = query(`SELECT * FROM avg_beats WHERE id = ?`, [id]);
+  if (result.length === 0 || result[0].values.length === 0) return null;
+  const cols = result[0].columns;
+  const obj = {};
+  cols.forEach((c, i) => obj[c] = result[0].values[0][i]);
+  try { obj.data = JSON.parse(obj.data || '{}'); } catch { obj.data = {}; }
+  return obj;
+}
+
+export function createAvgBeat(chapterId, projectId, beatType, data) {
+  const maxOrder = query(`SELECT MAX(sort_order) FROM avg_beats WHERE chapter_id = ?`, [chapterId]);
+  const nextOrder = (maxOrder.length > 0 && maxOrder[0].values[0][0] !== null) ? maxOrder[0].values[0][0] + 1 : 0;
+  db.run(
+    `INSERT INTO avg_beats (chapter_id, project_id, beat_type, data, sort_order) VALUES (?, ?, ?, ?, ?)`,
+    [chapterId, projectId, beatType, typeof data === 'object' ? JSON.stringify(data) : (data || '{}'), nextOrder]
+  );
+  const result = db.exec(`SELECT last_insert_rowid()`);
+  const id = result.length > 0 ? result[0].values[0][0] : null;
+  save();
+  return id;
+}
+
+export function updateAvgBeat(id, fields) {
+  const allowed = ['beat_type', 'data', 'sort_order'];
+  const sets = [];
+  const params = [];
+  for (const [k, v] of Object.entries(fields)) {
+    if (!allowed.includes(k)) continue;
+    sets.push(`${k} = ?`);
+    params.push(k === 'data' && typeof v === 'object' ? JSON.stringify(v) : v);
+  }
+  if (sets.length === 0) return;
+  params.push(id);
+  db.run(`UPDATE avg_beats SET ${sets.join(', ')} WHERE id = ?`, params);
+  save();
+}
+
+export function deleteAvgBeat(id) {
+  db.run(`DELETE FROM avg_beats WHERE id = ?`, [id]);
+  save();
+}
+
+export function deleteAvgBeatsByChapter(chapterId) {
+  db.run(`DELETE FROM avg_beats WHERE chapter_id = ?`, [chapterId]);
+  save();
+}
+
+// ===== AVG 批量导出 =====
+
+export function getAvgProjectData(projectId) {
+  const characters = listAvgCharacters(projectId);
+  const scenes = listAvgScenes(projectId);
+  const chapters = listAvgChapters(projectId);
+  const beats = {};
+  for (const ch of chapters) {
+    beats[ch.id] = listAvgBeats(ch.id);
+  }
+  return { characters, scenes, chapters, beats };
 }

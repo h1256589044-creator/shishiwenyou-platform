@@ -138,6 +138,89 @@
       background: var(--bg1); border: 1px solid var(--bg3); border-radius: var(--rL);
       padding: 20px; margin-bottom: 16px;
     }
+
+    /* 项目类型选择卡 */
+    .type-radio-card:has(input:checked) { border-color: var(--ac); background: rgba(139,107,61,.06); }
+    .type-radio-card:hover { border-color: var(--ac); }
+
+    /* AVG 编辑器样式 */
+    .avg-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .avg-card {
+      background: var(--bg1); border: 1px solid var(--bg3); border-radius: 8px;
+      padding: 12px; cursor: pointer; transition: all .2s; text-align: center;
+    }
+    .avg-card:hover { border-color: var(--ac); transform: translateY(-2px); }
+    .avg-card.selected { border-color: var(--ac); box-shadow: 0 0 0 2px rgba(139,107,61,.2); }
+    .avg-card img, .avg-card .avg-card-placeholder {
+      width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 6px;
+      background: var(--bg2); display: flex; align-items: center; justify-content: center;
+      font-size: 40px; color: var(--txD);
+    }
+    .avg-card-name { font-size: 14px; font-weight: 600; margin-top: 8px; color: var(--txB); }
+
+    .avg-scene-card img, .avg-scene-card .avg-card-placeholder { aspect-ratio: 16/9; }
+
+    .avg-edit-form { background: var(--bg1); border: 1px solid var(--bg3); border-radius: var(--rL); padding: 20px; }
+    .avg-edit-form .form-row { display: flex; gap: 16px; margin-bottom: 12px; }
+    .avg-edit-form .form-row > * { flex: 1; }
+
+    .avg-expr-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+    .avg-expr-item {
+      width: 80px; text-align: center; position: relative;
+    }
+    .avg-expr-item img, .avg-expr-item .avg-expr-placeholder {
+      width: 80px; height: 80px; object-fit: cover; border-radius: 6px;
+      background: var(--bg2); display: flex; align-items: center; justify-content: center;
+      font-size: 24px; color: var(--txD); cursor: pointer; border: 1px solid var(--bg3);
+    }
+    .avg-expr-item .avg-expr-label { font-size: 10px; color: var(--txM); margin-top: 4px; }
+
+    /* 章节列表 */
+    .avg-chapter-item {
+      padding: 10px 12px; border-radius: 6px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+      transition: all .15s; margin-bottom: 4px;
+    }
+    .avg-chapter-item:hover { background: var(--bg2); }
+    .avg-chapter-item.active { background: var(--ac); color: #fff; }
+    .avg-chapter-item .ch-name { font-size: 14px; font-weight: 500; }
+    .avg-chapter-item .ch-count { font-size: 11px; opacity: .7; }
+
+    /* 节拍卡片 */
+    .avg-beat-card {
+      background: var(--bg1); border: 1px solid var(--bg3); border-radius: 8px;
+      margin-bottom: 8px; overflow: hidden;
+    }
+    .avg-beat-header {
+      padding: 10px 14px; cursor: pointer; display: flex;
+      justify-content: space-between; align-items: center;
+    }
+    .avg-beat-header:hover { background: var(--bg0); }
+    .avg-beat-type {
+      font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600;
+      font-family: "SF Mono", Consolas, monospace;
+    }
+    .avg-beat-type.narration { background: rgba(100,150,200,.15); color: #6496c8; }
+    .avg-beat-type.dialogue { background: rgba(200,180,100,.15); color: #c8b464; }
+    .avg-beat-type.choice { background: rgba(150,200,100,.15); color: #96c864; }
+    .avg-beat-type.transition { background: rgba(200,100,150,.15); color: #c86496; }
+    .avg-beat-body { padding: 12px 14px; border-top: 1px solid var(--bg3); background: var(--bg0); display: none; }
+    .avg-beat-body.open { display: block; }
+    .avg-beat-preview { font-size: 13px; color: var(--txM); max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .avg-beat-actions { display: flex; gap: 4px; }
+    .avg-beat-actions button {
+      background: none; border: none; cursor: pointer; font-size: 14px; padding: 2px 6px;
+      color: var(--txD); border-radius: 4px;
+    }
+    .avg-beat-actions button:hover { background: var(--bg2); color: var(--tx); }
+
+    /* 项目类型 badge */
+    .project-type-badge {
+      font-size: 10px; padding: 2px 8px; border-radius: 10px;
+      font-family: "SF Mono", Consolas, monospace; margin-left: 8px;
+    }
+    .project-type-badge.text_game { background: rgba(100,150,200,.15); color: #6496c8; }
+    .project-type-badge.visual_novel { background: rgba(200,150,100,.15); color: #c89664; }
   </style>
 </head>
 <body data-theme="day">
@@ -194,6 +277,23 @@
           <button class="workshop-nav-item" data-edit-section="publish" onclick="Workshop.showEditSection('publish')">发布管理</button>
         </div>
 
+        <!-- AVG 视觉小说编辑模式下的侧栏 -->
+        <div id="sidebarAvgMode" style="display:none;">
+          <button class="btn btn-sm btn-outline" onclick="Workshop.backToList()" style="width:100%;justify-content:center;margin-bottom:12px;">
+            ← 返回项目列表
+          </button>
+          <div id="avgProjectTitle" style="font-size:14px;font-weight:700;color:var(--txB);margin-bottom:12px;padding:0 4px;"></div>
+          <div class="sidebar-section-title">编辑</div>
+          <button class="workshop-nav-item active" data-avg-section="avg-info" onclick="WorkshopAvg.showSection('avg-info')">基本信息</button>
+          <button class="workshop-nav-item" data-avg-section="avg-characters" onclick="WorkshopAvg.showSection('avg-characters')">角色管理</button>
+          <button class="workshop-nav-item" data-avg-section="avg-scenes" onclick="WorkshopAvg.showSection('avg-scenes')">场景管理</button>
+          <button class="workshop-nav-item" data-avg-section="avg-story" onclick="WorkshopAvg.showSection('avg-story')">剧情编辑</button>
+          <div class="sidebar-section-title">测试</div>
+          <button class="workshop-nav-item" data-avg-section="avg-preview" onclick="WorkshopAvg.showSection('avg-preview')">预览试玩</button>
+          <div class="sidebar-section-title">发布</div>
+          <button class="workshop-nav-item" data-avg-section="avg-publish" onclick="WorkshopAvg.showSection('avg-publish')">发布管理</button>
+        </div>
+
         <div style="flex:1;"></div>
         <button class="btn btn-sm btn-outline" id="logoutBtn" style="width:100%;justify-content:center;">退出登录</button>
       </aside>
@@ -222,6 +322,27 @@
               <h1>新建项目</h1>
             </div>
             <div class="card" style="max-width:600px;">
+              <div class="form-group">
+                <label>项目类型</label>
+                <div style="display:flex;gap:12px;margin-bottom:8px;">
+                  <label class="type-radio-card" style="flex:1;display:flex;align-items:center;gap:10px;padding:14px;border:2px solid var(--bg3);border-radius:8px;cursor:pointer;transition:all .2s;">
+                    <input type="radio" name="projectType" value="text_game" checked style="display:none;">
+                    <div>
+                      <div style="font-size:20px;">&#128220;</div>
+                      <div style="font-weight:600;font-size:14px;">文字游戏</div>
+                      <div style="font-size:11px;color:var(--txM);">世界书 + 数值体系</div>
+                    </div>
+                  </label>
+                  <label class="type-radio-card" style="flex:1;display:flex;align-items:center;gap:10px;padding:14px;border:2px solid var(--bg3);border-radius:8px;cursor:pointer;transition:all .2s;">
+                    <input type="radio" name="projectType" value="visual_novel" style="display:none;">
+                    <div>
+                      <div style="font-size:20px;">&#127916;</div>
+                      <div style="font-weight:600;font-size:14px;">视觉小说</div>
+                      <div style="font-size:11px;color:var(--txM);">角色立绘 + 场景 + 分支剧情</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
               <div class="form-group">
                 <label>项目名称</label>
                 <input class="form-input" id="projName" placeholder="我的新游戏" maxlength="50">
@@ -296,6 +417,17 @@
                 <textarea class="form-textarea" id="editProjDesc" placeholder="描述你的游戏..." rows="4"></textarea>
               </div>
               <div id="editProjMeta" style="font-size:12px;color:var(--txD);margin-top:8px;font-family:'SF Mono',Consolas,monospace;"></div>
+            </div>
+
+            <!-- 游戏文件上传 -->
+            <div class="card" style="max-width:600px;margin-top:16px;">
+              <h3 style="margin-bottom:12px;">游戏文件</h3>
+              <div id="gameFilePath" style="font-size:13px;color:var(--txM);margin-bottom:12px;"></div>
+              <div style="display:flex;gap:12px;align-items:center;">
+                <input type="file" id="uploadGameFile" accept=".html,.htm" style="flex:1;">
+                <button class="btn btn-sm" onclick="Workshop.uploadGameFile()">上传</button>
+              </div>
+              <div id="uploadGameMsg" style="margin-top:8px;font-size:13px;display:none;"></div>
             </div>
           </div>
 
@@ -415,9 +547,104 @@
 
         </div>
 
-      </main>
-    </div>
-  </div>
+        <!-- ====== AVG 视觉小说编辑视图 ====== -->
+        <div id="avgEditView" style="display:none;">
+
+          <!-- AVG 基本信息 -->
+          <div id="avg-info" class="editor-panel active">
+            <div class="editor-header">
+              <h1>基本信息</h1>
+              <div class="actions">
+                <button class="btn btn-sm" onclick="WorkshopAvg.saveInfo()">保存信息</button>
+                <button class="btn btn-sm btn-outline" style="color:var(--dn);" onclick="Workshop.confirmDeleteProject()">删除项目</button>
+              </div>
+            </div>
+            <div class="card" style="max-width:600px;">
+              <div class="form-group">
+                <label>项目名称</label>
+                <input class="form-input" id="avgProjName" placeholder="视觉小说名称" maxlength="50">
+              </div>
+              <div class="form-group">
+                <label>项目描述</label>
+                <textarea class="form-textarea" id="avgProjDesc" placeholder="描述你的视觉小说..." rows="4"></textarea>
+              </div>
+              <div id="avgProjMeta" style="font-size:12px;color:var(--txD);margin-top:8px;font-family:'SF Mono',Consolas,monospace;"></div>
+            </div>
+          </div>
+
+          <!-- AVG 角色管理 -->
+          <div id="avg-characters" class="editor-panel">
+            <div class="editor-header">
+              <h1>角色管理 <span id="avg-char-count" style="font-size:14px;color:var(--txM);font-weight:normal;"></span></h1>
+              <div class="actions">
+                <button class="btn btn-sm" onclick="WorkshopAvg.addCharacter()">+ 新建角色</button>
+              </div>
+            </div>
+            <div id="avg-char-list" class="project-card-grid"></div>
+            <div id="avg-char-edit" style="display:none;margin-top:20px;"></div>
+          </div>
+
+          <!-- AVG 场景管理 -->
+          <div id="avg-scenes" class="editor-panel">
+            <div class="editor-header">
+              <h1>场景管理 <span id="avg-scene-count" style="font-size:14px;color:var(--txM);font-weight:normal;"></span></h1>
+              <div class="actions">
+                <button class="btn btn-sm" onclick="WorkshopAvg.addScene()">+ 新建场景</button>
+              </div>
+            </div>
+            <div id="avg-scene-list" class="project-card-grid"></div>
+            <div id="avg-scene-edit" style="display:none;margin-top:20px;"></div>
+          </div>
+
+          <!-- AVG 剧情编辑 -->
+          <div id="avg-story" class="editor-panel">
+            <div class="editor-header">
+              <h1>剧情编辑</h1>
+              <div class="actions">
+                <button class="btn btn-sm" onclick="WorkshopAvg.addChapter()">+ 新建章节</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:16px;min-height:60vh;">
+              <div id="avg-chapter-list" style="width:240px;flex-shrink:0;border-right:1px solid var(--bg3);padding-right:16px;"></div>
+              <div id="avg-beat-list" style="flex:1;"></div>
+            </div>
+          </div>
+
+          <!-- AVG 预览试玩 -->
+          <div id="avg-preview" class="editor-panel">
+            <div class="editor-header">
+              <h1>预览试玩</h1>
+              <div class="actions">
+                <button class="btn btn-sm" onclick="WorkshopAvg.startPreview()">加载预览</button>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:16px;">
+              <p style="color:var(--txM);font-size:13px;">
+                将当前角色、场景和剧情导出为可运行的 HTML，在下方 iframe 中预览。
+              </p>
+            </div>
+            <div id="avgPreviewFrame" style="border:1px solid var(--bg3);border-radius:8px;overflow:hidden;background:#000;min-height:500px;">
+              <iframe id="avgPreviewIframe" style="width:100%;height:600px;border:none;" sandbox="allow-scripts allow-same-origin"></iframe>
+            </div>
+          </div>
+
+          <!-- AVG 发布管理 -->
+          <div id="avg-publish" class="editor-panel">
+            <div class="editor-header">
+              <h1>发布管理</h1>
+            </div>
+            <div class="card" style="max-width:600px;">
+              <h2 style="margin-bottom:12px;">发布为平台游戏</h2>
+              <p style="color:var(--txM);font-size:13px;margin-bottom:16px;">
+                将当前视觉小说项目打包为一个完整的 HTML 游戏，发布到石室文游平台。
+                发布前请确保已添加角色、场景和剧情内容。
+              </p>
+              <div id="avgPublishStatus" style="margin-bottom:16px;"></div>
+              <button class="btn" onclick="WorkshopAvg.publish()">发布游戏</button>
+            </div>
+          </div>
+
+        </div>
 
   <!-- Toast 容器 -->
   <div class="toast-container" id="toastContainer"></div>
@@ -438,6 +665,7 @@
 
   <script src="/public/js/app.js"></script>
   <script src="/public/js/workshop.js"></script>
+  <script src="/public/js/workshop-avg.js"></script>
   <script>
     const token = localStorage.getItem('shishi_creator_token');
 
@@ -450,6 +678,7 @@
 
       // 初始化工坊
       Workshop.init(token);
+      WorkshopAvg.init(token);
 
       // 退出
       document.getElementById('logoutBtn').onclick = () => {

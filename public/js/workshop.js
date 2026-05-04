@@ -144,10 +144,12 @@ const Workshop = (() => {
       const statusClass = p.status === 'published' ? 'badge-ok' : p.status === 'draft' ? 'badge-wn' : 'badge-wn';
       const statusText = p.status === 'published' ? '已发布' : '草稿';
       const date = new Date(p.created_at).toLocaleDateString('zh-CN');
+      const typeLabel = p.project_type === 'visual_novel' ? '视觉小说' : '文字游戏';
+      const typeClass = p.project_type || 'text_game';
       return `
         <div class="project-card" onclick="Workshop.enterProject(${p.id})">
           <span class="card-status badge ${statusClass}">${statusText}</span>
-          <h3>${esc(p.name)}</h3>
+          <h3>${esc(p.name)}<span class="project-type-badge ${typeClass}">${typeLabel}</span></h3>
           <p>${esc(p.description || '无描述')}</p>
           <div class="card-meta">ID: ${p.id} · 创建于 ${date}</div>
           <div class="card-actions" onclick="event.stopPropagation()">
@@ -173,9 +175,10 @@ const Workshop = (() => {
         return;
       }
       try {
+        const projectType = document.querySelector('input[name="projectType"]:checked')?.value || 'text_game';
         const res = await api('/api/creator/projects', {
           method: 'POST',
-          body: { name, description }
+          body: { name, description, projectType }
         });
         const result = await res.json();
         if (result.ok || result.projectId || result.id) {
@@ -232,37 +235,44 @@ const Workshop = (() => {
       if (!res.ok) throw new Error('获取项目失败');
       _currentProject = await res.json();
 
-      // 加载世界书：优先服务器数据，合并本地缓存
-      loadWorldbookFromServer(_currentProject);
-      // 加载数值：优先服务器数据，合并本地缓存
-      loadRulesFromServer(_currentProject);
+      // 根据项目类型分支处理
+      if (_currentProject.project_type === 'visual_novel') {
+        // === AVG 视觉小说模式 ===
+        document.getElementById('listView').style.display = 'none';
+        document.getElementById('editView').style.display = 'none';
+        document.getElementById('avgEditView').style.display = 'block';
+        document.getElementById('sidebarListMode').style.display = 'none';
+        document.getElementById('sidebarEditMode').style.display = 'none';
+        document.getElementById('sidebarAvgMode').style.display = '';
 
-      // 填充基本信息
-      document.getElementById('editProjName').value = _currentProject.name || '';
-      document.getElementById('editProjDesc').value = _currentProject.description || '';
-      document.getElementById('editProjMeta').textContent =
-        `项目 ID: ${_currentProject.id} · 创建于 ${new Date(_currentProject.created_at).toLocaleDateString('zh-CN')}`;
+        document.getElementById('avgProjectTitle').textContent = _currentProject.name || '未命名项目';
+        WorkshopAvg.enterProject(_currentProject);
+      } else {
+        // === 文字游戏模式 ===
+        loadWorldbookFromServer(_currentProject);
+        loadRulesFromServer(_currentProject);
 
-      // 更新侧栏项目标题
-      document.getElementById('editProjectTitle').textContent = _currentProject.name || '未命名项目';
+        document.getElementById('editProjName').value = _currentProject.name || '';
+        document.getElementById('editProjDesc').value = _currentProject.description || '';
+        document.getElementById('editProjMeta').textContent =
+          `项目 ID: ${_currentProject.id} · 创建于 ${new Date(_currentProject.created_at).toLocaleDateString('zh-CN')}`;
+        document.getElementById('editProjectTitle').textContent = _currentProject.name || '未命名项目';
 
-      // 切换到编辑视图
-      document.getElementById('listView').style.display = 'none';
-      document.getElementById('editView').style.display = 'block';
-      document.getElementById('sidebarListMode').style.display = 'none';
-      document.getElementById('sidebarEditMode').style.display = '';
+        document.getElementById('listView').style.display = 'none';
+        document.getElementById('editView').style.display = 'block';
+        document.getElementById('avgEditView').style.display = 'none';
+        document.getElementById('sidebarListMode').style.display = 'none';
+        document.getElementById('sidebarEditMode').style.display = '';
+        document.getElementById('sidebarAvgMode').style.display = 'none';
 
-      // 显示基本信息面板
-      showEditSection('info');
+        showEditSection('info');
+        renderPublishStatus();
+        renderGamePath();
 
-      // 更新发布状态
-      renderPublishStatus();
-
-      // 重置预览
-      _previewHistory = [];
-      const previewContainer = document.getElementById('previewContainer');
-      if (previewContainer) previewContainer.style.display = 'none';
-
+        _previewHistory = [];
+        const previewContainer = document.getElementById('previewContainer');
+        if (previewContainer) previewContainer.style.display = 'none';
+      }
     } catch (e) {
       console.error('进入项目失败:', e);
       toast('加载项目失败: ' + e.message, 'dn');
@@ -275,8 +285,10 @@ const Workshop = (() => {
 
     document.getElementById('listView').style.display = '';
     document.getElementById('editView').style.display = 'none';
+    document.getElementById('avgEditView').style.display = 'none';
     document.getElementById('sidebarListMode').style.display = '';
     document.getElementById('sidebarEditMode').style.display = 'none';
+    document.getElementById('sidebarAvgMode').style.display = 'none';
 
     showSection('projects');
     loadProjects();
@@ -1171,6 +1183,64 @@ addMsg('system', '游戏已加载。世界书 ${wb.length} 条目已注入。输
     }
   }
 
+  // ===== 游戏文件上传 =====
+
+  function renderGamePath() {
+    const el = document.getElementById('gameFilePath');
+    if (!el) return;
+    if (_currentProject && _currentProject.game_path) {
+      el.innerHTML = `<span style="color:var(--ok);">✓ 已上传游戏文件</span>`;
+    } else {
+      el.textContent = '尚未上传游戏文件';
+    }
+  }
+
+  async function uploadGameFile() {
+    if (!_currentProjectId) return;
+    const fileInput = document.getElementById('uploadGameFile');
+    const msgEl = document.getElementById('uploadGameMsg');
+    if (!fileInput || !fileInput.files.length) {
+      toast('请先选择 HTML 文件', 'dn');
+      return;
+    }
+    const file = fileInput.files[0];
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (ext !== 'html' && ext !== 'htm') {
+      toast('只支持 .html 或 .htm 文件', 'dn');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('gameFile', file);
+
+    if (msgEl) { msgEl.style.display = 'block'; msgEl.style.color = 'var(--txM)'; msgEl.textContent = '上传中...'; }
+
+    try {
+      const res = await fetch(`/api/creator/projects/${_currentProjectId}/upload`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${_token}` },
+        body: formData
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (_currentProject) _currentProject.game_path = data.gamePath;
+        renderGamePath();
+        toast('游戏文件上传成功', 'ok');
+        if (msgEl) { msgEl.style.color = 'var(--ok)'; msgEl.textContent = '上传成功'; }
+        fileInput.value = '';
+      } else {
+        const err = await res.json();
+        toast('上传失败: ' + (err.error || '未知错误'), 'dn');
+        if (msgEl) { msgEl.style.color = 'var(--dn)'; msgEl.textContent = err.error || '上传失败'; }
+      }
+    } catch (e) {
+      toast('上传失败: 网络错误', 'dn');
+      if (msgEl) { msgEl.style.color = 'var(--dn)'; msgEl.textContent = '网络错误'; }
+    }
+  }
+
+  // ===== 发布 =====
+
   async function publishProject() {
     if (!_currentProjectId) return;
 
@@ -1318,6 +1388,8 @@ addMsg('system', '游戏已加载。世界书 ${wb.length} 条目已注入。输
     exportPreviewHtml,
     // 发布
     publishProject,
+    // 游戏文件上传
+    uploadGameFile,
     // API 设置
     refreshWallet,
     testApi,

@@ -22,7 +22,7 @@ import {
   submitBug, listBugs, updateBugStatus,
   logApiCall,
   generateRechargeKeys, redeemKey, listRechargeKeys,
-  getCreatorByUsername, createCreator, listCreatorProjects, createProject,
+  getCreatorByUsername, createCreator, listCreatorProjects, listAllProjects, createProject,
   getProject, updateProject, deleteProject, publishProjectAsGame,
   getStats,
   getWalletApiKeys, setWalletApiKey, getWalletApiKey, removeWalletApiKey,
@@ -35,7 +35,13 @@ import {
   createUserSession, getUserSessionByToken, listUserSessions,
   updateSessionActivity, deleteUserSession, deleteUserSessionByToken,
   cleanExpiredSessions, countRecentIPs, countActiveSessions,
-  getUserCount, getInviteCodeCount, listUsers
+  getUserCount, getInviteCodeCount, listUsers,
+  // AVG 视觉小说
+  listAvgCharacters, getAvgCharacter, createAvgCharacter, updateAvgCharacter, deleteAvgCharacter,
+  listAvgScenes, getAvgScene, createAvgScene, updateAvgScene, deleteAvgScene,
+  listAvgChapters, getAvgChapter, createAvgChapter, updateAvgChapter, deleteAvgChapter,
+  listAvgBeats, getAvgBeat, createAvgBeat, updateAvgBeat, deleteAvgBeat, deleteAvgBeatsByChapter,
+  getAvgProjectData
 } from './db.js';
 import { buildGameHtml } from './build-game.js';
 
@@ -623,6 +629,27 @@ app.put('/api/admin/users/:id/status', adminAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+// ===== 创作者项目审核 =====
+app.get('/api/admin/creator-projects', adminAuth, (req, res) => {
+  res.json(listAllProjects());
+});
+
+app.put('/api/admin/creator-projects/:id/status', adminAuth, (req, res) => {
+  const { status } = req.body;
+  if (!['draft', 'published', 'removed'].includes(status)) return res.status(400).json({ error: '无效状态' });
+  const project = getProject(+req.params.id);
+  if (!project) return res.status(404).json({ error: '项目不存在' });
+  updateProject(+req.params.id, { status });
+  res.json({ ok: true });
+});
+
+app.delete('/api/admin/creator-projects/:id', adminAuth, (req, res) => {
+  const project = getProject(+req.params.id);
+  if (!project) return res.status(404).json({ error: '项目不存在' });
+  deleteProject(+req.params.id);
+  res.json({ ok: true });
+});
+
 // ===== 用户认证 API =====
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -889,9 +916,9 @@ app.get('/api/creator/projects', creatorAuth, (req, res) => {
 });
 
 app.post('/api/creator/projects', creatorAuth, (req, res) => {
-  const { name, description } = req.body;
+  const { name, description, projectType } = req.body;
   if (!name) return res.status(400).json({ error: '缺少项目名称' });
-  createProject(req.creator.creatorId, name, description);
+  createProject(req.creator.creatorId, name, description, projectType);
   const projects = listCreatorProjects(req.creator.creatorId);
   const newest = projects[0];
   res.json({ ok: true, projectId: newest?.id });
@@ -923,23 +950,404 @@ app.delete('/api/creator/projects/:id', creatorAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+// 上传 HTML 游戏文件到项目
+app.post('/api/creator/projects/:id/upload', creatorAuth, upload.single('gameFile'), (req, res) => {
+  const project = getProject(+req.params.id);
+  if (!project) return res.status(404).json({ error: '项目不存在' });
+  if (project.creator_id !== req.creator.creatorId) return res.status(403).json({ error: '无权操作' });
+
+  if (!req.file) return res.status(400).json({ error: '请选择文件' });
+
+  // 只允许 HTML 文件
+  const ext = path.extname(req.file.originalname).toLowerCase();
+  if (ext !== '.html' && ext !== '.htm') {
+    fs.unlinkSync(req.file.path);
+    return res.status(400).json({ error: '只支持 .html 或 .htm 文件' });
+  }
+
+  // 创建项目游戏目录
+  const projectSlug = `creator-project-${project.id}`;
+  const gameDir = path.join(__dirname, 'storage', 'games', projectSlug);
+  fs.mkdirSync(gameDir, { recursive: true });
+
+  // 复制文件
+  const dest = path.join(gameDir, 'index.html');
+  fs.copyFileSync(req.file.path, dest);
+  fs.unlinkSync(req.file.path);
+
+  // 更新项目 game_path
+  const gamePath = `/storage/games/${projectSlug}/index.html`;
+  updateProject(+req.params.id, { game_path: gamePath });
+
+  res.json({ ok: true, gamePath });
+});
+
 // 发布项目为平台游戏
-app.post('/api/creator/projects/:id/publish', creatorAuth, (req, res) => {
+app.post('/api/creator/projects/:id/publish', creatorAuth, async (req, res) => {
   const project = getProject(+req.params.id);
   if (!project) return res.status(404).json({ error: '项目不存在' });
   if (project.creator_id !== req.creator.creatorId) return res.status(403).json({ error: '无权操作' });
   const slug = 'creator-' + project.id + '-' + Date.now();
   const { gameDir, entryPath } = publishProjectAsGame(project, slug);
-  let worldbook = [], rules = {};
-  try { worldbook = JSON.parse(project.worldbook_data || '[]'); } catch {}
-  try { rules = JSON.parse(project.rules_data || '{}'); } catch {}
-  const gameHtml = buildGameHtml(project.name, worldbook, rules);
-  fs.writeFileSync(path.join(gameDir, 'index.html'), gameHtml);
+
+  // 根据项目类型选择不同的构建方式
+  if (project.project_type === 'visual_novel') {
+    // AVG 视觉小说：使用 AVG 构建器
+    const { buildAvgGameHtml } = await import('./build-avg-game.js');
+    const avgData = getAvgProjectData(project.id);
+    const gameHtml = buildAvgGameHtml(project.name, avgData.characters, avgData.scenes, avgData.chapters, avgData.beats);
+    fs.writeFileSync(path.join(gameDir, 'index.html'), gameHtml);
+  } else {
+    // 文字游戏：使用原有构建器
+    let worldbook = [], rules = {};
+    try { worldbook = JSON.parse(project.worldbook_data || '[]'); } catch {}
+    try { rules = JSON.parse(project.rules_data || '{}'); } catch {}
+    const gameHtml = buildGameHtml(project.name, worldbook, rules);
+    fs.writeFileSync(path.join(gameDir, 'index.html'), gameHtml);
+  }
+
   try {
-    addGame({ slug, title: project.name, summary: project.description || '', coverPath: project.cover_path || '', entryPath, tags: ['创作者'] });
+    const tags = project.project_type === 'visual_novel' ? ['创作者', '视觉小说'] : ['创作者'];
+    addGame({ slug, title: project.name, summary: project.description || '', coverPath: project.cover_path || '', entryPath, tags });
     updateProject(project.id, { status: 'published', game_path: entryPath });
     res.json({ ok: true, slug });
   } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
+// ===== AVG 视觉小说路由 =====
+
+// 辅助函数：检查项目所有权
+function checkAvgOwnership(req, res, projectId) {
+  const project = getProject(projectId);
+  if (!project) { res.status(404).json({ error: '项目不存在' }); return null; }
+  if (project.creator_id !== req.creator.creatorId) { res.status(403).json({ error: '无权操作' }); return null; }
+  return project;
+}
+
+// --- 角色 ---
+app.get('/api/creator/projects/:id/avg/characters', creatorAuth, (req, res) => {
+  if (!checkAvgOwnership(req, res, +req.params.id)) return;
+  res.json(listAvgCharacters(+req.params.id));
+});
+
+app.post('/api/creator/projects/:id/avg/characters', creatorAuth, (req, res) => {
+  if (!checkAvgOwnership(req, res, +req.params.id)) return;
+  const { name, description, personality } = req.body;
+  if (!name) return res.status(400).json({ error: '缺少角色名称' });
+  const charId = createAvgCharacter(+req.params.id, name, description, personality);
+  res.json({ ok: true, id: charId });
+});
+
+app.put('/api/creator/avg/characters/:charId', creatorAuth, (req, res) => {
+  const char = getAvgCharacter(+req.params.charId);
+  if (!char) return res.status(404).json({ error: '角色不存在' });
+  if (!checkAvgOwnership(req, res, char.project_id)) return;
+  updateAvgCharacter(+req.params.charId, req.body);
+  res.json({ ok: true });
+});
+
+app.delete('/api/creator/avg/characters/:charId', creatorAuth, (req, res) => {
+  const char = getAvgCharacter(+req.params.charId);
+  if (!char) return res.status(404).json({ error: '角色不存在' });
+  if (!checkAvgOwnership(req, res, char.project_id)) return;
+  deleteAvgCharacter(+req.params.charId);
+  res.json({ ok: true });
+});
+
+app.post('/api/creator/avg/characters/:charId/upload-portrait', creatorAuth, upload.single('portrait'), (req, res) => {
+  const char = getAvgCharacter(+req.params.charId);
+  if (!char) return res.status(404).json({ error: '角色不存在' });
+  if (!checkAvgOwnership(req, res, char.project_id)) return;
+  if (!req.file) return res.status(400).json({ error: '请选择文件' });
+
+  const dir = path.join(__dirname, 'storage', 'avg', 'characters', String(char.project_id), String(char.id));
+  fs.mkdirSync(dir, { recursive: true });
+  const ext = path.extname(req.file.originalname).toLowerCase() || '.webp';
+  const dest = path.join(dir, `portrait${ext}`);
+  fs.copyFileSync(req.file.path, dest);
+  fs.unlinkSync(req.file.path);
+
+  const portraitPath = `/storage/avg/characters/${char.project_id}/${char.id}/portrait${ext}`;
+  updateAvgCharacter(char.id, { portrait_path: portraitPath });
+  res.json({ ok: true, path: portraitPath });
+});
+
+app.post('/api/creator/avg/characters/:charId/upload-expression', creatorAuth, upload.single('expression'), (req, res) => {
+  const char = getAvgCharacter(+req.params.charId);
+  if (!char) return res.status(404).json({ error: '角色不存在' });
+  if (!checkAvgOwnership(req, res, char.project_id)) return;
+  if (!req.file) return res.status(400).json({ error: '请选择文件' });
+  const exprName = req.body.expressionName || 'neutral';
+
+  const dir = path.join(__dirname, 'storage', 'avg', 'characters', String(char.project_id), String(char.id));
+  fs.mkdirSync(dir, { recursive: true });
+  const ext = path.extname(req.file.originalname).toLowerCase() || '.webp';
+  const dest = path.join(dir, `${exprName}${ext}`);
+  fs.copyFileSync(req.file.path, dest);
+  fs.unlinkSync(req.file.path);
+
+  const exprPath = `/storage/avg/characters/${char.project_id}/${char.id}/${exprName}${ext}`;
+  const expressions = typeof char.expressions === 'object' ? char.expressions : {};
+  expressions[exprName] = exprPath;
+  updateAvgCharacter(char.id, { expressions });
+  res.json({ ok: true, path: exprPath, expressions });
+});
+
+// --- 场景 ---
+app.get('/api/creator/projects/:id/avg/scenes', creatorAuth, (req, res) => {
+  if (!checkAvgOwnership(req, res, +req.params.id)) return;
+  res.json(listAvgScenes(+req.params.id));
+});
+
+app.post('/api/creator/projects/:id/avg/scenes', creatorAuth, (req, res) => {
+  if (!checkAvgOwnership(req, res, +req.params.id)) return;
+  const { name, description } = req.body;
+  if (!name) return res.status(400).json({ error: '缺少场景名称' });
+  const sceneId = createAvgScene(+req.params.id, name, description);
+  res.json({ ok: true, id: sceneId });
+});
+
+app.put('/api/creator/avg/scenes/:sceneId', creatorAuth, (req, res) => {
+  const scene = getAvgScene(+req.params.sceneId);
+  if (!scene) return res.status(404).json({ error: '场景不存在' });
+  if (!checkAvgOwnership(req, res, scene.project_id)) return;
+  updateAvgScene(+req.params.sceneId, req.body);
+  res.json({ ok: true });
+});
+
+app.delete('/api/creator/avg/scenes/:sceneId', creatorAuth, (req, res) => {
+  const scene = getAvgScene(+req.params.sceneId);
+  if (!scene) return res.status(404).json({ error: '场景不存在' });
+  if (!checkAvgOwnership(req, res, scene.project_id)) return;
+  deleteAvgScene(+req.params.sceneId);
+  res.json({ ok: true });
+});
+
+app.post('/api/creator/avg/scenes/:sceneId/upload-image', creatorAuth, upload.single('sceneImage'), (req, res) => {
+  const scene = getAvgScene(+req.params.sceneId);
+  if (!scene) return res.status(404).json({ error: '场景不存在' });
+  if (!checkAvgOwnership(req, res, scene.project_id)) return;
+  if (!req.file) return res.status(400).json({ error: '请选择文件' });
+
+  const variant = req.body.variant || null;
+  const dir = path.join(__dirname, 'storage', 'avg', 'scenes', String(scene.project_id), String(scene.id));
+  fs.mkdirSync(dir, { recursive: true });
+  const ext = path.extname(req.file.originalname).toLowerCase() || '.webp';
+  const fileName = variant ? `${variant}${ext}` : `base${ext}`;
+  const dest = path.join(dir, fileName);
+  fs.copyFileSync(req.file.path, dest);
+  fs.unlinkSync(req.file.path);
+
+  const imgPath = `/storage/avg/scenes/${scene.project_id}/${scene.id}/${fileName}`;
+  if (variant) {
+    const variants = typeof scene.variants === 'object' ? scene.variants : {};
+    variants[variant] = imgPath;
+    updateAvgScene(scene.id, { variants });
+  } else {
+    updateAvgScene(scene.id, { image_path: imgPath });
+  }
+  res.json({ ok: true, path: imgPath });
+});
+
+// --- 章节 ---
+app.get('/api/creator/projects/:id/avg/chapters', creatorAuth, (req, res) => {
+  if (!checkAvgOwnership(req, res, +req.params.id)) return;
+  res.json(listAvgChapters(+req.params.id));
+});
+
+app.post('/api/creator/projects/:id/avg/chapters', creatorAuth, (req, res) => {
+  if (!checkAvgOwnership(req, res, +req.params.id)) return;
+  const { name } = req.body;
+  if (!name) return res.status(400).json({ error: '缺少章节名称' });
+  const chapterId = createAvgChapter(+req.params.id, name);
+  res.json({ ok: true, id: chapterId });
+});
+
+app.put('/api/creator/avg/chapters/:chapterId', creatorAuth, (req, res) => {
+  const chapter = getAvgChapter(+req.params.chapterId);
+  if (!chapter) return res.status(404).json({ error: '章节不存在' });
+  if (!checkAvgOwnership(req, res, chapter.project_id)) return;
+  updateAvgChapter(+req.params.chapterId, req.body);
+  res.json({ ok: true });
+});
+
+app.delete('/api/creator/avg/chapters/:chapterId', creatorAuth, (req, res) => {
+  const chapter = getAvgChapter(+req.params.chapterId);
+  if (!chapter) return res.status(404).json({ error: '章节不存在' });
+  if (!checkAvgOwnership(req, res, chapter.project_id)) return;
+  deleteAvgChapter(+req.params.chapterId);
+  res.json({ ok: true });
+});
+
+// --- 节拍 ---
+app.get('/api/creator/avg/chapters/:chapterId/beats', creatorAuth, (req, res) => {
+  const chapter = getAvgChapter(+req.params.chapterId);
+  if (!chapter) return res.status(404).json({ error: '章节不存在' });
+  if (!checkAvgOwnership(req, res, chapter.project_id)) return;
+  res.json(listAvgBeats(+req.params.chapterId));
+});
+
+app.post('/api/creator/avg/chapters/:chapterId/beats', creatorAuth, (req, res) => {
+  const chapter = getAvgChapter(+req.params.chapterId);
+  if (!chapter) return res.status(404).json({ error: '章节不存在' });
+  if (!checkAvgOwnership(req, res, chapter.project_id)) return;
+  const { beatType, data } = req.body;
+  if (!beatType) return res.status(400).json({ error: '缺少节拍类型' });
+  const beatId = createAvgBeat(+req.params.chapterId, chapter.project_id, beatType, data);
+  res.json({ ok: true, id: beatId });
+});
+
+app.put('/api/creator/avg/beats/:beatId', creatorAuth, (req, res) => {
+  const beat = getAvgBeat(+req.params.beatId);
+  if (!beat) return res.status(404).json({ error: '节拍不存在' });
+  if (!checkAvgOwnership(req, res, beat.project_id)) return;
+  updateAvgBeat(+req.params.beatId, req.body);
+  res.json({ ok: true });
+});
+
+app.delete('/api/creator/avg/beats/:beatId', creatorAuth, (req, res) => {
+  const beat = getAvgBeat(+req.params.beatId);
+  if (!beat) return res.status(404).json({ error: '节拍不存在' });
+  if (!checkAvgOwnership(req, res, beat.project_id)) return;
+  deleteAvgBeat(+req.params.beatId);
+  res.json({ ok: true });
+});
+
+app.put('/api/creator/avg/chapters/:chapterId/beats/reorder', creatorAuth, (req, res) => {
+  const chapter = getAvgChapter(+req.params.chapterId);
+  if (!chapter) return res.status(404).json({ error: '章节不存在' });
+  if (!checkAvgOwnership(req, res, chapter.project_id)) return;
+  const { order } = req.body;
+  if (!Array.isArray(order)) return res.status(400).json({ error: '缺少排序数组' });
+  order.forEach((beatId, idx) => {
+    updateAvgBeat(beatId, { sort_order: idx });
+  });
+  res.json({ ok: true });
+});
+
+// --- AVG 导出/发布 ---
+app.post('/api/creator/projects/:id/avg/export', creatorAuth, async (req, res) => {
+  const project = checkAvgOwnership(req, res, +req.params.id);
+  if (!project) return;
+  try {
+    const { buildAvgGameHtml } = await import('./build-avg-game.js');
+    const avgData = getAvgProjectData(project.id);
+    const html = buildAvgGameHtml(project.name, avgData.characters, avgData.scenes, avgData.chapters, avgData.beats);
+    res.type('html').send(html);
+  } catch (e) {
+    res.status(500).json({ error: '导出失败: ' + e.message });
+  }
+});
+
+// --- AI 辅助生图 ---
+app.post('/api/creator/avg/characters/:charId/generate-portrait', creatorAuth, async (req, res) => {
+  const char = getAvgCharacter(+req.params.charId);
+  if (!char) return res.status(404).json({ error: '角色不存在' });
+  if (!checkAvgOwnership(req, res, char.project_id)) return;
+
+  const { prompt, walletId, walletSecret } = req.body;
+  if (!prompt) return res.status(400).json({ error: '缺少生图提示词' });
+  if (!walletId || !walletSecret) return res.status(401).json({ error: '需要钱包认证' });
+
+  // 复用 /api/proxy/image 逻辑
+  const providers = listProviders();
+  const provider = providers.find(p => p.type === 'image' && p.enabled);
+  if (!provider) return res.status(400).json({ error: '没有可用的生图 API 供应商' });
+
+  const apiKey = provider.api_key_encrypted || process.env.PLATFORM_IMAGE_API_KEY;
+  if (!apiKey) return res.status(500).json({ error: '平台生图 API 密钥未配置' });
+
+  const ok = deductCredits(walletId, provider.cost_per_call);
+  if (!ok) return res.status(402).json({ error: '积分不足' });
+
+  const targetUrl = provider.base_url.endsWith('/images/generations') ? provider.base_url : `${provider.base_url}/images/generations`;
+  try {
+    const resp = await fetch(targetUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      body: JSON.stringify({ model: provider.model, prompt, size: '768x1024' })
+    });
+    const data = await resp.json();
+    if (!resp.ok) { addCredits(walletId, provider.cost_per_call); return res.status(resp.status).json(data); }
+    logApiCall(walletId, provider.name, 'image', provider.cost_per_call);
+
+    // 如果返回了 base64 图片，保存到 storage
+    if (data.data && data.data[0]) {
+      const imgData = data.data[0];
+      if (imgData.b64_json) {
+        const dir = path.join(__dirname, 'storage', 'avg', 'characters', String(char.project_id), String(char.id));
+        fs.mkdirSync(dir, { recursive: true });
+        const buf = Buffer.from(imgData.b64_json, 'base64');
+        fs.writeFileSync(path.join(dir, 'portrait.webp'), buf);
+        const portraitPath = `/storage/avg/characters/${char.project_id}/${char.id}/portrait.webp`;
+        updateAvgCharacter(char.id, { portrait_path: portraitPath });
+        return res.json({ ok: true, path: portraitPath });
+      }
+      // 如果返回的是 URL，直接返回
+      if (imgData.url) return res.json({ ok: true, url: imgData.url });
+    }
+    res.json(data);
+  } catch (e) {
+    addCredits(walletId, provider.cost_per_call);
+    res.status(500).json({ error: '生图失败: ' + e.message });
+  }
+});
+
+app.post('/api/creator/avg/scenes/:sceneId/generate-image', creatorAuth, async (req, res) => {
+  const scene = getAvgScene(+req.params.sceneId);
+  if (!scene) return res.status(404).json({ error: '场景不存在' });
+  if (!checkAvgOwnership(req, res, scene.project_id)) return;
+
+  const { prompt, walletId, walletSecret, variant } = req.body;
+  if (!prompt) return res.status(400).json({ error: '缺少生图提示词' });
+  if (!walletId || !walletSecret) return res.status(401).json({ error: '需要钱包认证' });
+
+  const providers = listProviders();
+  const provider = providers.find(p => p.type === 'image' && p.enabled);
+  if (!provider) return res.status(400).json({ error: '没有可用的生图 API 供应商' });
+
+  const apiKey = provider.api_key_encrypted || process.env.PLATFORM_IMAGE_API_KEY;
+  if (!apiKey) return res.status(500).json({ error: '平台生图 API 密钥未配置' });
+
+  const ok = deductCredits(walletId, provider.cost_per_call);
+  if (!ok) return res.status(402).json({ error: '积分不足' });
+
+  const targetUrl = provider.base_url.endsWith('/images/generations') ? provider.base_url : `${provider.base_url}/images/generations`;
+  try {
+    const resp = await fetch(targetUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      body: JSON.stringify({ model: provider.model, prompt, size: '1920x1080' })
+    });
+    const data = await resp.json();
+    if (!resp.ok) { addCredits(walletId, provider.cost_per_call); return res.status(resp.status).json(data); }
+    logApiCall(walletId, provider.name, 'image', provider.cost_per_call);
+
+    if (data.data && data.data[0]) {
+      const imgData = data.data[0];
+      if (imgData.b64_json) {
+        const dir = path.join(__dirname, 'storage', 'avg', 'scenes', String(scene.project_id), String(scene.id));
+        fs.mkdirSync(dir, { recursive: true });
+        const fileName = variant ? `${variant}.webp` : 'base.webp';
+        const buf = Buffer.from(imgData.b64_json, 'base64');
+        fs.writeFileSync(path.join(dir, fileName), buf);
+        const imgPath = `/storage/avg/scenes/${scene.project_id}/${scene.id}/${fileName}`;
+        if (variant) {
+          const variants = typeof scene.variants === 'object' ? scene.variants : {};
+          variants[variant] = imgPath;
+          updateAvgScene(scene.id, { variants });
+        } else {
+          updateAvgScene(scene.id, { image_path: imgPath });
+        }
+        return res.json({ ok: true, path: imgPath });
+      }
+      if (imgData.url) return res.json({ ok: true, url: imgData.url });
+    }
+    res.json(data);
+  } catch (e) {
+    addCredits(walletId, provider.cost_per_call);
+    res.status(500).json({ error: '生图失败: ' + e.message });
+  }
 });
 
 // ===== 健康检查 =====
