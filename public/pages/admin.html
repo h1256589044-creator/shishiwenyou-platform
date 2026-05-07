@@ -95,10 +95,21 @@
           <div class="form-group"><label>Base URL</label><input class="form-input" id="pUrl" placeholder="https://api.deepseek.com/v1"></div>
           <div class="form-group"><label>API Key（可选，填写后作为平台密钥使用）</label><input class="form-input" id="pApiKey" type="password" placeholder="sk-..."></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div class="form-group"><label>模型名</label><input class="form-input" id="pModel" placeholder="deepseek-chat"></div>
+            <div class="form-group">
+              <label>模型名</label>
+              <div style="display:flex;gap:6px;">
+                <input class="form-input" id="pModel" placeholder="deepseek-chat" style="flex:1;">
+                <button class="btn btn-sm btn-outline" onclick="fetchModels()" id="fetchModelsBtn" title="从 API 端点抓取可用模型列表">📡 抓取模型</button>
+              </div>
+              <div id="modelsResult" style="margin-top:6px;font-size:11px;color:var(--txM);display:none;"></div>
+            </div>
             <div class="form-group"><label>每次消耗积分</label><input class="form-input" id="pCost" type="number" value="1"></div>
           </div>
-          <button class="btn" id="addProviderBtn">添加</button>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" id="addProviderBtn">添加</button>
+            <button class="btn btn-outline btn-sm" onclick="testConnection()" id="testConnBtn" title="测试 Base URL + API Key 是否能连通">🔌 测试连接</button>
+            <span id="testConnResult" style="font-size:12px;align-self:center;"></span>
+          </div>
         </div>
         <h2 style="margin-bottom:16px;">已有供应商</h2>
         <table class="data-table">

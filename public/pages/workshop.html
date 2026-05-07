@@ -288,6 +288,8 @@
           <button class="workshop-nav-item" data-avg-section="avg-characters" onclick="WorkshopAvg.showSection('avg-characters')">角色管理</button>
           <button class="workshop-nav-item" data-avg-section="avg-scenes" onclick="WorkshopAvg.showSection('avg-scenes')">场景管理</button>
           <button class="workshop-nav-item" data-avg-section="avg-story" onclick="WorkshopAvg.showSection('avg-story')">剧情编辑</button>
+          <div class="sidebar-section-title">AI 辅助</div>
+          <button class="workshop-nav-item" onclick="WorkshopAvg.openAiImport()">&#129302; AI 导入剧本</button>
           <div class="sidebar-section-title">测试</div>
           <button class="workshop-nav-item" data-avg-section="avg-preview" onclick="WorkshopAvg.showSection('avg-preview')">预览试玩</button>
           <div class="sidebar-section-title">发布</div>
@@ -646,6 +648,9 @@
 
         </div>
 
+        <!-- ====== AI 导入面板（独立覆盖层） ====== -->
+        <div id="avgAiImportPanel" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:1000;"></div>
+
   <!-- Toast 容器 -->
   <div class="toast-container" id="toastContainer"></div>
 
@@ -665,6 +670,9 @@
 
   <script src="/public/js/app.js"></script>
   <script src="/public/js/workshop.js"></script>
+  <script src="/public/js/live2d-presets.js"></script>
+  <script src="/public/js/live2d-engine.js"></script>
+  <script src="/public/js/workshop-avg-ai.js"></script>
   <script src="/public/js/workshop-avg.js"></script>
   <script>
     const token = localStorage.getItem('shishi_creator_token');

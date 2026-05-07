@@ -156,6 +156,9 @@ export async function initDB() {
   try { db.run(`ALTER TABLE creator_projects ADD COLUMN worldbook_data TEXT DEFAULT '[]'`); } catch {}
   try { db.run(`ALTER TABLE creator_projects ADD COLUMN rules_data TEXT DEFAULT '{}'`); } catch {}
   try { db.run(`ALTER TABLE creator_projects ADD COLUMN project_type TEXT DEFAULT 'text_game'`); } catch {}
+  try { db.run(`ALTER TABLE creator_projects ADD COLUMN ai_enabled INTEGER DEFAULT 0`); } catch {}
+  try { db.run(`ALTER TABLE creator_projects ADD COLUMN ai_config TEXT DEFAULT '{}'`); } catch {}
+  try { db.run(`ALTER TABLE creator_projects ADD COLUMN ai_chat_history TEXT DEFAULT '[]'`); } catch {}
 
   // ===== AVG 视觉小说相关表 =====
   db.run(`
@@ -212,6 +215,10 @@ export async function initDB() {
       FOREIGN KEY (project_id) REFERENCES creator_projects(id)
     )
   `);
+
+  // Phase C1: Live2D 列（兼容已有数据库）
+  try { db.run(`ALTER TABLE avg_characters ADD COLUMN live2d_data TEXT DEFAULT ''`); } catch {}
+  try { db.run(`ALTER TABLE avg_characters ADD COLUMN extra_portraits TEXT DEFAULT '[]'`); } catch {}
 
   // ===== 用户注册系统新增表 =====
   db.run(`
@@ -658,7 +665,7 @@ export function getProject(id) {
 }
 
 export function updateProject(id, fields) {
-  const allowed = ['name', 'description', 'cover_path', 'game_path', 'status', 'worldbook_data', 'rules_data', 'project_type'];
+  const allowed = ['name', 'description', 'cover_path', 'game_path', 'status', 'worldbook_data', 'rules_data', 'project_type', 'ai_enabled', 'ai_config', 'ai_chat_history'];
   const sets = [];
   const params = [];
   for (const [k, v] of Object.entries(fields)) {
@@ -913,6 +920,8 @@ export function listAvgCharacters(projectId) {
     const obj = {};
     cols.forEach((c, i) => obj[c] = row[i]);
     try { obj.expressions = JSON.parse(obj.expressions || '{}'); } catch { obj.expressions = {}; }
+    try { obj.live2d_data = JSON.parse(obj.live2d_data || ''); } catch { obj.live2d_data = ''; }
+    try { obj.extra_portraits = JSON.parse(obj.extra_portraits || '[]'); } catch { obj.extra_portraits = []; }
     return obj;
   });
 }
@@ -924,6 +933,8 @@ export function getAvgCharacter(id) {
   const obj = {};
   cols.forEach((c, i) => obj[c] = result[0].values[0][i]);
   try { obj.expressions = JSON.parse(obj.expressions || '{}'); } catch { obj.expressions = {}; }
+  try { obj.live2d_data = JSON.parse(obj.live2d_data || ''); } catch { obj.live2d_data = ''; }
+  try { obj.extra_portraits = JSON.parse(obj.extra_portraits || '[]'); } catch { obj.extra_portraits = []; }
   return obj;
 }
 
@@ -941,13 +952,13 @@ export function createAvgCharacter(projectId, name, description, personality) {
 }
 
 export function updateAvgCharacter(id, fields) {
-  const allowed = ['name', 'description', 'personality', 'color', 'portrait_path', 'expressions', 'sort_order'];
+  const allowed = ['name', 'description', 'personality', 'color', 'portrait_path', 'expressions', 'sort_order', 'live2d_data', 'extra_portraits'];
   const sets = [];
   const params = [];
   for (const [k, v] of Object.entries(fields)) {
     if (!allowed.includes(k)) continue;
     sets.push(`${k} = ?`);
-    params.push(k === 'expressions' && typeof v === 'object' ? JSON.stringify(v) : v);
+    params.push((k === 'expressions' || k === 'live2d_data' || k === 'extra_portraits') && typeof v === 'object' ? JSON.stringify(v) : v);
   }
   if (sets.length === 0) return;
   params.push(id);

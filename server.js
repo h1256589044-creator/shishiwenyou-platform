@@ -584,6 +584,65 @@ app.delete('/api/admin/providers/:id', adminAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+// 抓取模型列表 — 从供应商 API 端点获取可用模型
+app.post('/api/admin/providers/fetch-models', adminAuth, async (req, res) => {
+  const { baseUrl, apiKey } = req.body;
+  if (!baseUrl) return res.status(400).json({ error: '请提供 Base URL' });
+
+  // 规范化 URL：去除尾部斜杠和 /chat/completions 等路径
+  let cleanUrl = baseUrl.replace(/\/+$/, '');
+  cleanUrl = cleanUrl.replace(/\/chat\/completions$/, '').replace(/\/completions$/, '');
+
+  // 尝试多个可能的 models 端点
+  const candidates = [];
+  if (cleanUrl.endsWith('/v1')) {
+    candidates.push(`${cleanUrl}/models`);
+  } else {
+    candidates.push(`${cleanUrl}/v1/models`);
+    candidates.push(`${cleanUrl}/models`);
+  }
+
+  let lastError = null;
+  for (const url of candidates) {
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+
+      const resp = await fetch(url, { method: 'GET', headers, signal: AbortSignal.timeout(10000) });
+      if (!resp.ok) { lastError = `HTTP ${resp.status}`; continue; }
+
+      const data = await resp.json();
+      let models = [];
+
+      // 解析多种可能的响应格式
+      if (data.data && Array.isArray(data.data)) {
+        // OpenAI 格式: { data: [{ id: "model-name" }, ...] }
+        models = data.data.map(m => typeof m === 'string' ? m : (m.id || m.name || m.model || JSON.stringify(m))).filter(Boolean);
+      } else if (Array.isArray(data)) {
+        models = data.map(m => typeof m === 'string' ? m : (m.id || m.name || m.model || JSON.stringify(m))).filter(Boolean);
+      } else if (data.models && Array.isArray(data.models)) {
+        models = data.models.map(m => typeof m === 'string' ? m : (m.id || m.name || JSON.stringify(m))).filter(Boolean);
+      } else {
+        // 尝试在对象中找任何可能是模型列表的数组
+        for (const val of Object.values(data)) {
+          if (Array.isArray(val) && val.length > 0) {
+            models = val.map(m => typeof m === 'string' ? m : (m.id || m.name || m.model || '')).filter(Boolean);
+            if (models.length > 0) break;
+          }
+        }
+      }
+
+      if (models.length > 0) {
+        return res.json({ ok: true, models, endpoint: url });
+      }
+    } catch (e) {
+      lastError = e.message;
+    }
+  }
+
+  res.json({ ok: false, error: `无法获取模型列表 (${lastError || '未知错误'})，请手动输入模型名` });
+});
+
 app.get('/api/admin/recharge-keys', adminAuth, (req, res) => res.json(listRechargeKeys()));
 
 app.post('/api/admin/recharge-keys/generate', adminAuth, (req, res) => {
@@ -1093,6 +1152,24 @@ app.post('/api/creator/avg/characters/:charId/upload-expression', creatorAuth, u
   res.json({ ok: true, path: exprPath, expressions });
 });
 
+// --- Live2D 数据 ---
+app.put('/api/creator/avg/characters/:charId/live2d-data', creatorAuth, (req, res) => {
+  const char = getAvgCharacter(+req.params.charId);
+  if (!char) return res.status(404).json({ error: '角色不存在' });
+  if (!checkAvgOwnership(req, res, char.project_id)) return;
+
+  const fields = {};
+  if (req.body.live2d_data !== undefined) fields.live2d_data = req.body.live2d_data;
+  if (req.body.extra_portraits !== undefined) fields.extra_portraits = req.body.extra_portraits;
+
+  if (Object.keys(fields).length === 0) {
+    return res.status(400).json({ error: '请提供 live2d_data 或 extra_portraits' });
+  }
+
+  updateAvgCharacter(char.id, fields);
+  res.json({ ok: true });
+});
+
 // --- 场景 ---
 app.get('/api/creator/projects/:id/avg/scenes', creatorAuth, (req, res) => {
   if (!checkAvgOwnership(req, res, +req.params.id)) return;
@@ -1347,6 +1424,57 @@ app.post('/api/creator/avg/scenes/:sceneId/generate-image', creatorAuth, async (
   } catch (e) {
     addCredits(walletId, provider.cost_per_call);
     res.status(500).json({ error: '生图失败: ' + e.message });
+  }
+});
+
+// --- AI 剧本解析 ---
+app.post('/api/creator/projects/:id/avg/parse-script', creatorAuth, async (req, res) => {
+  const project = checkAvgOwnership(req, res, +req.params.id);
+  if (!project) return;
+
+  const { script, providerId, customConfig } = req.body;
+  if (!script || typeof script !== 'string' || script.trim().length < 10) {
+    return res.status(400).json({ error: '剧本内容太短，请至少提供 10 个字' });
+  }
+
+  // 确定 LLM 配置
+  let llmConfig = null;
+
+  if (customConfig && customConfig.apiKey) {
+    // 使用创作者自定义 API
+    llmConfig = {
+      baseUrl: customConfig.baseUrl || 'https://api.deepseek.com/v1',
+      apiKey: customConfig.apiKey,
+      model: customConfig.model || 'deepseek-chat'
+    };
+  } else {
+    // 使用平台内置供应商
+    const providers = listProviders();
+    const chatProvider = providerId
+      ? providers.find(p => p.id === providerId && p.type === 'chat' && p.enabled !== 0)
+      : providers.find(p => p.type === 'chat' && p.enabled !== 0);
+
+    if (!chatProvider) {
+      return res.status(400).json({ error: '没有可用的平台 AI 供应商，请先配置或使用自定义 API' });
+    }
+
+    llmConfig = {
+      baseUrl: chatProvider.base_url,
+      apiKey: chatProvider.api_key_encrypted || process.env.PLATFORM_LLM_API_KEY,
+      model: chatProvider.model
+    };
+
+    if (!llmConfig.apiKey) {
+      return res.status(500).json({ error: '平台 API 密钥未配置' });
+    }
+  }
+
+  try {
+    const { parseScript } = await import('./scripts/avg-ai-parser.js');
+    const result = await parseScript(script.trim(), llmConfig);
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: '解析失败: ' + e.message });
   }
 });
 

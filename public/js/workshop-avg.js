@@ -47,7 +47,7 @@ const WorkshopAvg = (() => {
 
   // ===== 初始化 =====
 
-  function init(token) { _token = token; }
+  function init(token) { _token = token; if (typeof WorkshopAvgAi !== 'undefined') WorkshopAvgAi.init(token); }
 
   async function enterProject(project) {
     _project = project;
@@ -154,8 +154,13 @@ const WorkshopAvg = (() => {
 
     editEl.innerHTML = `
       <div class="avg-edit-form">
-        <h3 style="margin-bottom:16px;">编辑角色 — ${esc(char.name)}</h3>
-        <div style="display:flex;gap:20px;flex-wrap:wrap;">
+        <h3 style="margin-bottom:12px;">编辑角色 — ${esc(char.name)}</h3>
+        <div style="display:flex;gap:8px;margin-bottom:16px;border-bottom:2px solid var(--bg3);padding-bottom:8px;">
+          <button class="char-tab-btn active" style="padding:6px 16px;border-radius:6px;border:1px solid var(--bg3);background:var(--ac);color:#fff;cursor:pointer;font-size:13px;" onclick="WorkshopAvg.showCharTab(\'basic\')" data-char-tab="basic">基本信息</button>
+          <button class="char-tab-btn" style="padding:6px 16px;border-radius:6px;border:1px solid var(--bg3);background:transparent;color:var(--tx);cursor:pointer;font-size:13px;" onclick="WorkshopAvg.showCharTab(\'live2d\')" data-char-tab="live2d">Live2D 预览</button>
+        </div>
+        <div id="charTabBasic">
+          <div style="display:flex;gap:20px;flex-wrap:wrap;">
           <div style="width:200px;flex-shrink:0;text-align:center;">
             <div style="width:200px;height:267px;border-radius:8px;overflow:hidden;background:var(--bg2);margin-bottom:8px;">
               ${char.portrait_path
@@ -206,6 +211,15 @@ const WorkshopAvg = (() => {
           <button class="btn" onclick="WorkshopAvg.saveCharacter()">保存角色</button>
           <button class="btn btn-outline" onclick="WorkshopAvg.closeCharacterEdit()">关闭</button>
           <button class="btn btn-outline" style="color:var(--dn);margin-left:auto;" onclick="WorkshopAvg.deleteCharacter(${id})">删除角色</button>
+        </div>
+        </div><!-- end charTabBasic -->
+        <div id="charTabLive2d" style="display:none;">
+          <div style="text-align:center;padding:40px;color:var(--txM);">
+            <div style="font-size:48px;margin-bottom:12px;">&#127917;</div>
+            <p style="margin-bottom:16px;">Live2D 动态角色预览</p>
+            <button class="btn btn-sm" onclick="WorkshopAvg.initLive2dPreview()">加载预览</button>
+            <p style="font-size:11px;margin-top:8px;color:var(--txD);">需要先设置 live2d_data 图层配置</p>
+          </div>
         </div>
       </div>`;
   }
@@ -922,6 +936,191 @@ const WorkshopAvg = (() => {
     }
   }
 
+  function openAiImport() {
+    if (_projectId && typeof WorkshopAvgAi !== 'undefined') {
+      WorkshopAvgAi.showImportPanel(_projectId);
+    }
+  }
+
+  // ===== Live2D 预览 (Phase C1) =====
+
+  function showCharTab(name) {
+    document.getElementById('charTabBasic').style.display = name === 'basic' ? '' : 'none';
+    document.getElementById('charTabLive2d').style.display = name === 'live2d' ? '' : 'none';
+    document.querySelectorAll('.char-tab-btn').forEach(b => {
+      b.style.background = b.dataset.charTab === name ? 'var(--ac)' : 'transparent';
+      b.style.color = b.dataset.charTab === name ? '#fff' : 'var(--tx)';
+    });
+    if (name === 'live2d') {
+      renderLive2dPanel();
+    }
+  }
+
+  function renderLive2dPanel() {
+    const char = _characters.find(c => c.id === _editingCharId);
+    if (!char) return;
+
+    const live2dData = char.live2d_data || '';
+    const hasConfig = live2dData && typeof live2dData === 'object' && live2dData.layers;
+
+    const panel = document.getElementById('charTabLive2d');
+    if (!panel) return;
+
+    const exprNames = live2dData && live2dData.expressions ? Object.keys(live2dData.expressions) : [];
+    const motionNames = live2dData && live2dData.motionMap ? Object.keys(live2dData.motionMap) : [];
+
+    panel.innerHTML = `
+      <div style="display:flex;gap:20px;flex-wrap:wrap;">
+        <!-- 预览区 -->
+        <div style="width:300px;flex-shrink:0;text-align:center;">
+          <canvas id="live2dCanvas" style="width:300px;height:450px;background:var(--bg0);border:1px solid var(--bg3);border-radius:8px;"></canvas>
+          <div style="margin-top:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="WorkshopAvg.initLive2dPreview()">刷新预览</button>
+            <button class="btn btn-sm btn-outline" onclick="WorkshopAvg.saveLive2dData()">保存配置</button>
+            <button class="btn btn-sm btn-outline" onclick="WorkshopAvg.resetLive2dConfig()" style="font-size:11px;">重置为默认</button>
+          </div>
+          <div id="live2dStatus" style="font-size:11px;color:var(--txD);margin-top:6px;">
+            ${hasConfig ? `已配置 ${live2dData.layers.length} 个图层` : '尚未配置图层'}
+          </div>
+        </div>
+        <!-- 控制区 -->
+        <div style="flex:1;min-width:200px;">
+          ${hasConfig ? `
+            ${exprNames.length > 0 ? `
+            <div style="margin-bottom:16px;">
+              <h4 style="margin-bottom:8px;font-size:13px;">表情切换</h4>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${exprNames.map(e => `<button class="btn btn-sm btn-outline" onclick="WorkshopAvg.setLive2dExpression('${e}')" style="font-size:12px;">${esc(e)}</button>`).join('')}
+              </div>
+            </div>
+            ` : ''}
+            ${motionNames.length > 0 ? `
+            <div style="margin-bottom:16px;">
+              <h4 style="margin-bottom:8px;font-size:13px;">动作播放</h4>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${motionNames.filter(m => m !== 'idle').map(m => `<button class="btn btn-sm btn-outline" onclick="WorkshopAvg.playLive2dMotion('${m}')" style="font-size:12px;">${esc(m)}</button>`).join('')}
+              </div>
+            </div>
+            ` : ''}
+            <div style="margin-bottom:16px;">
+              <h4 style="margin-bottom:8px;font-size:13px;">参数调节</h4>
+              <div style="font-size:12px;color:var(--txM);">
+                <label style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>呼吸强度</span><span id="ambientVal">${live2dData.ambientStrength || 0.6}</span></label>
+                <input type="range" min="0" max="1" step="0.1" value="${live2dData.ambientStrength || 0.6}" oninput="document.getElementById('ambientVal').textContent=this.value;Live2dEngine.setParam('ParamBreath',parseFloat(this.value))" style="width:100%;">
+              </div>
+            </div>
+          ` : `
+            <div style="text-align:center;padding:20px;color:var(--txM);">
+              <p style="margin-bottom:12px;">此角色尚未配置 Live2D 图层数据</p>
+              <p style="font-size:11px;margin-bottom:16px;">点击"重置为默认"可使用立绘生成简单配置<br>或手动编辑下方 JSON</p>
+              <button class="btn btn-sm" onclick="WorkshopAvg.resetLive2dConfig()">生成默认配置</button>
+            </div>
+          `}
+          <div style="margin-top:16px;">
+            <h4 style="margin-bottom:8px;font-size:13px;display:flex;justify-content:space-between;">
+              <span>图层配置 JSON</span>
+              <button class="btn btn-sm btn-outline" onclick="WorkshopAvg.toggleLive2dJson()" style="font-size:10px;padding:2px 8px;">展开/收起</button>
+            </h4>
+            <textarea id="live2dJsonEditor" spellcheck="false" style="width:100%;height:120px;font-family:'SF Mono',Consolas,monospace;font-size:11px;background:var(--bg0);color:var(--tx);border:1px solid var(--bg3);border-radius:4px;padding:8px;resize:vertical;display:none;">${hasConfig ? esc(JSON.stringify(live2dData, null, 2)) : esc(JSON.stringify(Live2dPresets.generateSimpleConfig(char.portrait_path || '', char.expressions || {}), null, 2))}</textarea>
+          </div>
+        </div>
+      </div>`;
+
+    // 如果有配置，自动初始化预览
+    if (hasConfig) {
+      setTimeout(() => initLive2dPreview(), 100);
+    }
+  }
+
+  async function initLive2dPreview() {
+    const char = _characters.find(c => c.id === _editingCharId);
+    if (!char) return;
+
+    const canvas = document.getElementById('live2dCanvas');
+    if (!canvas) return;
+
+    const statusEl = document.getElementById('live2dStatus');
+
+    // 尝试用 live2d_data，没有则用默认配置
+    let config = char.live2d_data;
+    if (!config || typeof config !== 'object' || !config.layers) {
+      config = Live2dPresets.generateSimpleConfig(char.portrait_path || '', char.expressions || {});
+    }
+
+    // 确保 JSON 编辑器有内容
+    const editor = document.getElementById('live2dJsonEditor');
+    if (editor && !editor.value) {
+      editor.value = JSON.stringify(config, null, 2);
+    }
+
+    try {
+      await Live2dEngine.init(canvas, config);
+      if (statusEl) statusEl.innerHTML = `<span style="color:var(--ok);">预览运行中 — ${config.layers.length} 个图层</span>`;
+    } catch (e) {
+      if (statusEl) statusEl.innerHTML = `<span style="color:var(--dn);">预览启动失败: ${esc(e.message)}</span>`;
+      console.error('Live2D init error:', e);
+    }
+  }
+
+  async function saveLive2dData() {
+    if (!_editingCharId) return;
+
+    const editor = document.getElementById('live2dJsonEditor');
+    let live2dData;
+    try {
+      live2dData = JSON.parse(editor.value);
+    } catch {
+      return toast('JSON 格式错误，请检查', 'dn');
+    }
+
+    try {
+      const res = await api(`/api/creator/avg/characters/${_editingCharId}/live2d-data`, {
+        method: 'PUT', body: { live2d_data: live2dData }
+      });
+      const data = await res.json();
+      if (data.ok) {
+        toast('Live2D 配置已保存', 'ok');
+        await loadCharacters();
+        // 刷新面板
+        renderLive2dPanel();
+      } else {
+        toast(data.error || '保存失败', 'dn');
+      }
+    } catch (e) {
+      toast('保存失败: ' + e.message, 'dn');
+    }
+  }
+
+  function resetLive2dConfig() {
+    const char = _characters.find(c => c.id === _editingCharId);
+    if (!char) return;
+
+    const config = Live2dPresets.generateSimpleConfig(char.portrait_path || '', char.expressions || {});
+    const editor = document.getElementById('live2dJsonEditor');
+    if (editor) {
+      editor.value = JSON.stringify(config, null, 2);
+      editor.style.display = '';
+    }
+    toast('已生成默认配置，可修改后点击"保存配置"', 'ok');
+  }
+
+  function toggleLive2dJson() {
+    const editor = document.getElementById('live2dJsonEditor');
+    if (editor) editor.style.display = editor.style.display === 'none' ? '' : 'none';
+  }
+
+  function playLive2dMotion(motionName) {
+    Live2dEngine.playMotion(motionName);
+    const statusEl = document.getElementById('live2dStatus');
+    if (statusEl) statusEl.innerHTML = `<span style="color:var(--ac);">播放动作: ${esc(motionName)}</span>`;
+  }
+
+  function setLive2dExpression(exprName) {
+    Live2dEngine.setExpression(exprName);
+    const statusEl = document.getElementById('live2dStatus');
+    if (statusEl) statusEl.innerHTML = `<span style="color:var(--ok);">表情: ${esc(exprName)}</span>`;
+  }
+
   // ===== 导出 =====
 
   return {
@@ -929,9 +1128,12 @@ const WorkshopAvg = (() => {
     enterProject,
     showSection,
     saveInfo,
+    openAiImport,
     // 角色
     addCharacter, editCharacter, saveCharacter, deleteCharacter, closeCharacterEdit,
     uploadPortrait, uploadExpression, generatePortrait,
+    showCharTab, initLive2dPreview, saveLive2dData, resetLive2dConfig,
+    toggleLive2dJson, playLive2dMotion, setLive2dExpression,
     // 场景
     addScene, editScene, saveScene, deleteScene, closeSceneEdit,
     uploadSceneImage, uploadSceneVariant, generateSceneImage,

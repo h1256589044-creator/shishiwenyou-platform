@@ -298,6 +298,88 @@ async function deleteProviderConfirm(id, name) {
   } catch { alert('删除失败'); }
 }
 
+// ===== 抓取模型 & 测试连接 =====
+
+async function fetchModels() {
+  const baseUrl = document.getElementById('pUrl').value.trim();
+  const apiKeyEl = document.getElementById('pApiKey');
+  const apiKey = apiKeyEl ? apiKeyEl.value.trim() : '';
+  const btn = document.getElementById('fetchModelsBtn');
+  const resultEl = document.getElementById('modelsResult');
+
+  if (!baseUrl) { alert('请先填写 Base URL'); return; }
+
+  btn.disabled = true;
+  btn.textContent = '抓取中...';
+  if (resultEl) { resultEl.style.display = 'block'; resultEl.innerHTML = '<span style="color:var(--ac);">正在获取模型列表...</span>'; }
+
+  try {
+    const res = await adminFetch('/api/admin/providers/fetch-models', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ baseUrl, apiKey })
+    });
+    const data = await res.json();
+
+    if (data.ok && data.models.length > 0) {
+      const modelInput = document.getElementById('pModel');
+      let html = `<span style="color:var(--ok);">找到 ${data.models.length} 个模型：</span> `;
+      // 显示前30个模型作为可点击的标签
+      const showModels = data.models.slice(0, 30);
+      html += '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">';
+      for (const m of showModels) {
+        html += `<span style="background:var(--bg2);color:var(--ac);padding:2px 8px;border-radius:10px;cursor:pointer;font-size:11px;font-family:monospace;border:1px solid var(--bg3);" onclick="document.getElementById('pModel').value='${m.replace(/'/g,"\\'")}';this.style.background='var(--ac)';this.style.color='#fff';" title="点击填入模型名">${m}</span>`;
+      }
+      if (data.models.length > 30) {
+        html += `<span style="color:var(--txM);font-size:11px;">...还有 ${data.models.length - 30} 个</span>`;
+      }
+      html += '</div>';
+      html += `<div style="font-size:10px;color:var(--txM);margin-top:4px;">端点: ${data.endpoint}</div>`;
+      if (resultEl) resultEl.innerHTML = html;
+    } else {
+      if (resultEl) resultEl.innerHTML = `<span style="color:var(--dn);">${data.error || '未找到模型'}</span>`;
+    }
+  } catch (e) {
+    if (resultEl) resultEl.innerHTML = `<span style="color:var(--dn);">请求失败: ${e.message}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📡 抓取模型';
+  }
+}
+
+async function testConnection() {
+  const baseUrl = document.getElementById('pUrl').value.trim();
+  const apiKeyEl = document.getElementById('pApiKey');
+  const apiKey = apiKeyEl ? apiKeyEl.value.trim() : '';
+  const btn = document.getElementById('testConnBtn');
+  const resultEl = document.getElementById('testConnResult');
+
+  if (!baseUrl) { alert('请先填写 Base URL'); return; }
+
+  btn.disabled = true;
+  btn.textContent = '测试中...';
+  if (resultEl) resultEl.textContent = '';
+
+  try {
+    const res = await adminFetch('/api/admin/providers/fetch-models', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ baseUrl, apiKey })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      if (resultEl) resultEl.innerHTML = `<span style="color:var(--ok);">✅ 连接成功，${data.models.length} 个模型可用</span>`;
+    } else {
+      if (resultEl) resultEl.innerHTML = `<span style="color:var(--dn);">⚠️ ${data.error}</span>`;
+    }
+  } catch (e) {
+    if (resultEl) resultEl.innerHTML = `<span style="color:var(--dn);">❌ 连接失败: ${e.message}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔌 测试连接';
+  }
+}
+
 // ===== Bug 中心 =====
 async function loadBugs(gameFilter) {
   const url = gameFilter ? `/api/admin/bugs?game=${gameFilter}` : '/api/admin/bugs';
